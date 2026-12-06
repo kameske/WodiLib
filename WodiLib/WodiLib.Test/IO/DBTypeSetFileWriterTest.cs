@@ -1,3 +1,4 @@
+using System.IO;
 using NUnit.Framework;
 using WodiLib.Database;
 using WodiLib.IO;
@@ -21,12 +22,12 @@ namespace WodiLib.Test.IO
             new object[]
             {
                 DBTypeSetFileTestItemGenerator.GenerateCDB0Data(),
-                new DBTypeSetFilePath($@"{IoTestDataConstants.TestWorkRootDir}\Outputタイプ設定_000_あいうえお.dbtypeset"),
+                new DBTypeSetFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "Outputタイプ設定_000_あいうえお.dbtypeset")),
             },
             new object[]
             {
                 DBTypeSetFileTestItemGenerator.GenerateUDB0Data(),
-                new DBTypeSetFilePath($@"{IoTestDataConstants.TestWorkRootDir}\Outputタイプ設定_000_UDB0.dbtypeset"),
+                new DBTypeSetFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "Outputタイプ設定_000_UDB0.dbtypeset")),
             },
         };
 

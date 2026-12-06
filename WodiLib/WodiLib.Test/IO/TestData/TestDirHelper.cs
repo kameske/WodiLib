@@ -28,7 +28,7 @@ namespace WodiLib.Test.IO
         {
             CreateTestWorkRootDirIfNeed();
 
-            var dirPath = $@"{IoTestDataConstants.TestWorkRootDir}\{relativePath}";
+            var dirPath = Path.Combine(IoTestDataConstants.TestWorkRootDir, relativePath);
             lock (createTestWorkDirLock)
             {
                 if (!Directory.Exists(dirPath))
@@ -74,7 +74,7 @@ namespace WodiLib.Test.IO
 
         private static string MakeFileFullPath(string fileName)
         {
-            return $@"{IoTestDataConstants.TestWorkRootDir}\{fileName}";
+            return Path.Combine(IoTestDataConstants.TestWorkRootDir, fileName);
         }
     }
 }

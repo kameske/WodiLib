@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using NUnit.Framework;
 using WodiLib.Database;
 using WodiLib.IO;
@@ -28,13 +29,13 @@ namespace WodiLib.Test.IO
             // [inputFilePath, outputFilePath]
             new object[]
             {
-                new DBTypeFilePath($@"{IoTestDataConstants.TestWorkRootDir}\タイプ(データ含む)_002_┣ 主人公行動AI.dbtype"),
-                new DBTypeFilePath($@"{IoTestDataConstants.TestWorkRootDir}\Outputタイプ(データ含む)_002_┣ 主人公行動AI.dbtype"),
+                new DBTypeFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "タイプ(データ含む)_002_┣ 主人公行動AI.dbtype")),
+                new DBTypeFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "Outputタイプ(データ含む)_002_┣ 主人公行動AI.dbtype")),
             },
             new object[]
             {
-                new DBTypeFilePath($@"{IoTestDataConstants.TestWorkRootDir}\タイプ(データ含む)_008_状態設定.dbtype"),
-                new DBTypeFilePath($@"{IoTestDataConstants.TestWorkRootDir}\Outputタイプ(データ含む)_008_状態設定.dbtype"),
+                new DBTypeFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "タイプ(データ含む)_008_状態設定.dbtype")),
+                new DBTypeFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "Outputタイプ(データ含む)_008_状態設定.dbtype")),
             },
         };
 

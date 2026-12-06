@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using NUnit.Framework;
 using WodiLib.Database;
 using WodiLib.IO;
@@ -28,18 +29,18 @@ namespace WodiLib.Test.IO
             // [inputFilePath, outputFilePath]
             new object[]
             {
-                new UserDatabaseDatFilePath($@"{IoTestDataConstants.TestWorkRootDir}\Database1.dat"),
-                new UserDatabaseDatFilePath($@"{IoTestDataConstants.TestWorkRootDir}\OutputDatabase1.dat"),
+                new UserDatabaseDatFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "Database1.dat")),
+                new UserDatabaseDatFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "OutputDatabase1.dat")),
             },
             new object[]
             {
-                new UserDatabaseDatFilePath($@"{IoTestDataConstants.TestWorkRootDir}\CDatabase1.dat"),
-                new UserDatabaseDatFilePath($@"{IoTestDataConstants.TestWorkRootDir}\OutputCDatabase1.dat"),
+                new UserDatabaseDatFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "CDatabase1.dat")),
+                new UserDatabaseDatFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "OutputCDatabase1.dat")),
             },
             new object[]
             {
-                new UserDatabaseDatFilePath($@"{IoTestDataConstants.TestWorkRootDir}\SysDatabase1.dat"),
-                new UserDatabaseDatFilePath($@"{IoTestDataConstants.TestWorkRootDir}\OutputSysDatabase1.dat"),
+                new UserDatabaseDatFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "SysDatabase1.dat")),
+                new UserDatabaseDatFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "OutputSysDatabase1.dat")),
             },
         };
 

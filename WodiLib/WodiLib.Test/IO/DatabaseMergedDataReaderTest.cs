@@ -1,3 +1,4 @@
+using System.IO;
 using NUnit.Framework;
 using WodiLib.Database;
 using WodiLib.IO;
@@ -28,15 +29,15 @@ namespace WodiLib.Test.IO
             new object[]
             {
                 DatabaseKind.Changeable,
-                new ChangeableDatabaseDatFilePath($@"{IoTestDataConstants.TestWorkRootDir}\CDatabase.dat"),
-                new ChangeableDatabaseProjectFilePath($@"{IoTestDataConstants.TestWorkRootDir}\CDatabase.project"),
+                new ChangeableDatabaseDatFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "CDatabase.dat")),
+                new ChangeableDatabaseProjectFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "CDatabase.project")),
                 DatabaseSchemaTestItemGenerator.GenerateCDB0MergedData(),
             },
             new object[]
             {
                 DatabaseKind.User,
-                new UserDatabaseDatFilePath($@"{IoTestDataConstants.TestWorkRootDir}\Database.dat"),
-                new UserDatabaseProjectFilePath($@"{IoTestDataConstants.TestWorkRootDir}\Database.project"),
+                new UserDatabaseDatFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "Database.dat")),
+                new UserDatabaseProjectFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "Database.project")),
                 DatabaseSchemaTestItemGenerator.GenerateUDB0MergedData(),
             },
         };

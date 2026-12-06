@@ -1,3 +1,4 @@
+using System.IO;
 using NUnit.Framework;
 using WodiLib.Database;
 using WodiLib.IO;
@@ -48,11 +49,11 @@ namespace WodiLib.Test.IO
             {
                 var datFilePath =
                     new ChangeableDatabaseDatFilePath(
-                        $@"{IoTestDataConstants.TestWorkRootDir}\DatabaseMergedDataWriterTest\CDatabase.dat"
+                        Path.Combine(IoTestDataConstants.TestWorkRootDir, "DatabaseMergedDataWriterTest", "CDatabase.dat")
                     );
                 var projectFilePath =
                     new ChangeableDatabaseProjectFilePath(
-                        $@"{IoTestDataConstants.TestWorkRootDir}\DatabaseMergedDataWriterTest\CDatabase.project"
+                        Path.Combine(IoTestDataConstants.TestWorkRootDir, "DatabaseMergedDataWriterTest", "CDatabase.project")
                     );
                 writer = new DatabaseSchemaWriter(datFilePath, projectFilePath);
             }
@@ -60,11 +61,11 @@ namespace WodiLib.Test.IO
             {
                 var datFilePath =
                     new ChangeableDatabaseDatFilePath(
-                        $@"{IoTestDataConstants.TestWorkRootDir}\DatabaseMergedDataWriterTest\CDatabase.dat"
+                        Path.Combine(IoTestDataConstants.TestWorkRootDir, "DatabaseMergedDataWriterTest", "CDatabase.dat")
                     );
                 var projectFilePath =
                     new ChangeableDatabaseProjectFilePath(
-                        $@"{IoTestDataConstants.TestWorkRootDir}\DatabaseMergedDataWriterTest\CDatabase.project"
+                        Path.Combine(IoTestDataConstants.TestWorkRootDir, "DatabaseMergedDataWriterTest", "CDatabase.project")
                     );
                 writer = new DatabaseSchemaWriter(datFilePath, projectFilePath);
             }

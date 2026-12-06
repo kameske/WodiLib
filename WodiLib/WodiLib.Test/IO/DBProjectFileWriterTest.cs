@@ -1,3 +1,4 @@
+using System.IO;
 using NUnit.Framework;
 using WodiLib.Database;
 using WodiLib.IO;
@@ -21,13 +22,13 @@ namespace WodiLib.Test.IO
             new object[]
             {
                 DatabaseProjectFileTestItemGenerator.GenerateDatabase0Project(),
-                new UserDatabaseProjectFilePath($@"{IoTestDataConstants.TestWorkRootDir}\OutputDatabase0.project"),
+                new UserDatabaseProjectFilePath(Path.Combine(IoTestDataConstants.TestWorkRootDir, "OutputDatabase0.project")),
             },
             new object[]
             {
                 DatabaseProjectFileTestItemGenerator.GenerateCDatabase0Project(),
                 new ChangeableDatabaseProjectFilePath(
-                    $@"{IoTestDataConstants.TestWorkRootDir}\OutputCDatabase0.project"
+                    Path.Combine(IoTestDataConstants.TestWorkRootDir, "OutputCDatabase0.project")
                 ),
             },
         };

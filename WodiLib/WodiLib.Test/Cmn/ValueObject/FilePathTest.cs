@@ -1,7 +1,7 @@
 using System;
-using System.IO;
 using NUnit.Framework;
 using WodiLib.Cmn;
+using WodiLib.Sys;
 using WodiLib.Test.Tools;
 
 namespace WodiLib.Test.Cmn.ValueObject
@@ -20,6 +20,9 @@ namespace WodiLib.Test.Cmn.ValueObject
         /// <summary>
         ///     コンストラクタが正常に終了すること。
         /// </summary>
+        /// <remarks>
+        ///     実行環境の OS に関係なく、Windows のファイルパスとして有効な値はすべて受け付けること。
+        /// </remarks>
         [TestCase("abc")]
         [TestCase("あいうえお")]
         [TestCase(@"c:\＜Not＞Error\file")]
@@ -27,6 +30,13 @@ namespace WodiLib.Test.Cmn.ValueObject
             @"d:\Too\Long\Long\PathName\123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234"
         )]
         [TestCase(@"c:\COM0.test")]
+        [TestCase(@"C:\Upper\Drive.txt")]
+        [TestCase(@"c:/slash/separated.txt")]
+        [TestCase(@"c:\mixed/separator.txt")]
+        [TestCase(@"c:drive\relative.txt")]
+        [TestCase(@"\root\relative.txt")]
+        [TestCase(@"/root/relative.txt")]
+        [TestCase(@"\\server\share\file.txt")]
         [TestCase(@".\relative\path.txt")]
         [TestCase(@"..\relative\path.txt")]
         [TestCase("file.🐺")]
@@ -52,7 +62,10 @@ namespace WodiLib.Test.Cmn.ValueObject
         {
             constructorTestHelper.ConstructorFailure(
                 factory: () => new FilePath(null!),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentNullException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentNullException),
+                    ErrorMessage.NotNull("value")
+                )
             );
         }
 
@@ -63,27 +76,51 @@ namespace WodiLib.Test.Cmn.ValueObject
         [Test]
         public static void ConstructorStringTest_Failure_NewLine()
         {
+            const string value = "Hello\r\nWorld!";
             constructorTestHelper.ConstructorFailure(
-                factory: () => new FilePath("Hello\r\nWorld!"),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                factory: () => new FilePath(value),
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentException),
+                    ErrorMessage.NotNewLine("value", value)
+                )
             );
         }
 
         /// <summary>
-        ///     引数が最小文字列長未満の場合、
+        ///     引数が空文字の場合、
         ///     ArgumentException が発生すること。
         /// </summary>
         [Test]
         public static void ConstructorStringTest_Failure_Empty()
         {
             constructorTestHelper.ConstructorFailure(
-                factory: () => new FilePath("12"),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                factory: () => new FilePath(""),
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentException),
+                    ErrorMessage.NotEmpty("value")
+                )
             );
         }
 
         /// <summary>
-        ///     引数が最大文字列長を超える場合、
+        ///     引数の文字列長が <see cref="FilePath.MinLength"/> 未満の場合、
+        ///     ArgumentException が発生すること。
+        /// </summary>
+        [TestCase("a")]
+        [TestCase("ab")]
+        public static void ConstructorStringTest_Failure_TooShort(string value)
+        {
+            constructorTestHelper.ConstructorFailure(
+                factory: () => new FilePath(value),
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentException),
+                    ErrorMessage.LengthRange("value", FilePath.MinLength, FilePath.MaxLength, value.Length)
+                )
+            );
+        }
+
+        /// <summary>
+        ///     引数の文字列長が <see cref="FilePath.MaxLength"/> を超える場合、
         ///     ArgumentException が発生すること。
         /// </summary>
         [Test]
@@ -92,57 +129,56 @@ namespace WodiLib.Test.Cmn.ValueObject
             var value = new string('a', 32768);
             constructorTestHelper.ConstructorFailure(
                 factory: () => new FilePath(value),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentException),
+                    ErrorMessage.LengthRange("value", FilePath.MinLength, FilePath.MaxLength, value.Length)
+                )
             );
         }
 
         /// <summary>
-        ///     引数がパス名に使用できない文字を含むと場合、
+        ///     引数がファイル名に使用できない文字や名前を含む場合、
         ///     ArgumentException が発生すること。
         /// </summary>
-        [TestCase(@"c:\Error:Path\file")]
         [TestCase(@"c:\Error<string>\file")]
         [TestCase(@"c:\Error|name.txt")]
         [TestCase(@"c:\Error""name.txt")]
         [TestCase(@".\Error*name")]
-        [TestCase(@".\Error?name")] //
+        [TestCase(@".\Error?name")]
         [TestCase(@"c:\CON.test")]
         [TestCase(@"c:\COM1.test")]
+        [TestCase(@"c:/dir/CON")]
+        [TestCase(@"c:\TrailingDot.\file")]
+        [TestCase(@"c:\TrailingSpace \file")]
         public static void ConstructorStringTest_Failure_InvalidChar(string value)
         {
             constructorTestHelper.ConstructorFailure(
                 factory: () => new FilePath(value),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentException),
+                    ErrorMessage.Unsuitable("value", value)
+                )
             );
         }
 
         /// <summary>
-        ///     引数にボリューム識別子の一部ではないコロンを含む場合、
-        ///     NotSupportedException が発生すること。
+        ///     引数が先頭のドライブ以外にコロンを含む場合、
+        ///     ArgumentException が発生すること。
         /// </summary>
         [TestCase(@"c:\Error:Path\file")]
-        [TestCase(@"c:\Error<string>\file")]
+        [TestCase(@"dir\c:file")]
+        [TestCase(@"c:\dir\d:\file")]
+        [TestCase(@"ab:\file")]
+        [TestCase(@"1:\file")]
+        [TestCase(@":\file")]
         public static void ConstructorStringTest_Failure_InvalidColon(string value)
         {
             constructorTestHelper.ConstructorFailure(
                 factory: () => new FilePath(value),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
-            );
-        }
-
-        /// <summary>
-        ///     引数がパスとして長過ぎる場合、
-        ///     PathTooLongException が発生すること。
-        /// </summary>
-        // [TestCase(
-        //     @"d:\Too\Long\Long\PathName\1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345"
-        // )]
-        [Ignore("システムでファイルパス260文字超えを許容していない場合のみ発生する")]
-        public static void ConstructorStringTest_Failure_TooLong(string value)
-        {
-            constructorTestHelper.ConstructorFailure(
-                factory: () => new FilePath(value),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(PathTooLongException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentException),
+                    ErrorMessage.Unsuitable("value", value)
+                )
             );
         }
 
@@ -215,7 +251,10 @@ namespace WodiLib.Test.Cmn.ValueObject
         {
             staticFunctionTestHelper.StaticFuncFailure<FilePath>(
                 execFunc: () => (string)"Wolf\nRPG\nEditor.",
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentException),
+                    ErrorMessage.NotNewLine("value", "Wolf\nRPG\nEditor.")
+                )
             );
         }
 

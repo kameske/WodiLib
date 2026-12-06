@@ -21,7 +21,7 @@ namespace WodiLib.Cmn
         /// <summary>
         ///     コンストラクタ
         /// </summary>
-        public CharaChipFilePath(string value = "") : base(value)
+        public CharaChipFilePath(string value) : base(value)
         {
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using NUnit.Framework;
 using WodiLib.Database;
 using WodiLib.IO;
@@ -27,9 +28,9 @@ namespace WodiLib.Test.IO
         public static void UserDatabaseProjectIOTest()
         {
             UserDatabaseProjectFilePath inputFilePath =
-                $@"{IoTestDataConstants.TestWorkRootDir}\Database1.project";
+                Path.Combine(IoTestDataConstants.TestWorkRootDir, "Database1.project");
             UserDatabaseProjectFilePath outputFilePath =
-                $@"{IoTestDataConstants.TestWorkRootDir}\OutputDatabase1.project";
+                Path.Combine(IoTestDataConstants.TestWorkRootDir, "OutputDatabase1.project");
 
             // ----------------------------------------
             // 読み取りテスト
@@ -67,9 +68,9 @@ namespace WodiLib.Test.IO
         public static void ChangeableDatabaseProjectIOTest()
         {
             ChangeableDatabaseProjectFilePath inputFilePath =
-                $@"{IoTestDataConstants.TestWorkRootDir}\CDatabase1.project";
+                Path.Combine(IoTestDataConstants.TestWorkRootDir, "CDatabase1.project");
             ChangeableDatabaseProjectFilePath outputFilePath =
-                $@"{IoTestDataConstants.TestWorkRootDir}\OutputCDatabase1.project";
+                Path.Combine(IoTestDataConstants.TestWorkRootDir, "OutputCDatabase1.project");
 
             // ----------------------------------------
             // 読み取りテスト
@@ -107,9 +108,9 @@ namespace WodiLib.Test.IO
         public static void SystemDatabaseProjectIOTest()
         {
             SystemDatabaseProjectFilePath inputFilePath =
-                $@"{IoTestDataConstants.TestWorkRootDir}\SysDatabase1.project";
+                Path.Combine(IoTestDataConstants.TestWorkRootDir, "SysDatabase1.project");
             SystemDatabaseProjectFilePath outputFilePath =
-                $@"{IoTestDataConstants.TestWorkRootDir}\OutputSysDatabase1.project";
+                Path.Combine(IoTestDataConstants.TestWorkRootDir, "OutputSysDatabase1.project");
 
             // ----------------------------------------
             // 読み取りテスト
