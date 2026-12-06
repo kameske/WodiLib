@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <!-- OS判定（Directory.Build.props 評価時点で未定義の場合に対応） -->
+    <MSBuildOperatingSystemShortName Condition="'$(MSBuildOperatingSystemShortName)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">win</MSBuildOperatingSystemShortName>
+    <MSBuildOperatingSystemShortName Condition="'$(MSBuildOperatingSystemShortName)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">linux</MSBuildOperatingSystemShortName>
+    <MSBuildOperatingSystemShortName Condition="'$(MSBuildOperatingSystemShortName)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">osx</MSBuildOperatingSystemShortName>
+    <MSBuildOperatingSystemShortName Condition="'$(MSBuildOperatingSystemShortName)' == ''">other</MSBuildOperatingSystemShortName>
+
+    <!-- OSごとに中間出力先・出力先ディレクトリを分離 -->
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj\$(MSBuildOperatingSystemShortName)\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)bin\$(MSBuildOperatingSystemShortName)\$(MSBuildProjectName)\</BaseOutputPath>
+
+    <!-- プロジェクトフォルダ直下の旧obj/binディレクトリ内のファイルがCompile項目等に含まれるのを防止 -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>
