@@ -9,84 +9,148 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.Domain.Collection.Attributes;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 using WodiLib.Sys.Collections;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
+    public partial record ConditionStringListSettings
+    {
+        /// <summary>
+        ///     最小要素を持つコンストラクタ
+        /// </summary>
+        public ConditionStringListSettings() : this(
+            ConditionStringList.MinCapacity
+                .Iterate<IConditionStringDescSettings>(_ => new ConditionStringDescSettings())
+                .ToList()
+        )
+        {
+        }
+    }
+
     /// <summary>
     ///     条件（文字列）条件リスト
     /// </summary>
-    public class ConditionStringList : FixedLengthList<ConditionStringDesc, ConditionStringList>,
-        IModelBase<ConditionStringList>
+    [RestrictedCapacityListImplementTemplate(
+        Description = "条件（文字列）条件リスト",
+        ElementType = typeof(ConditionStringDesc),
+        ReadOnlyElementType = typeof(ReadOnlyConditionStringDesc),
+        SettingsType = typeof(IConditionStringDescSettings),
+        MaxCapacity = 15,
+        MinCapacity = 1
+    )]
+    public partial class ConditionStringList
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //      public Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Constructor
 
-        /// <summary>
-        ///     容量
-        /// </summary>
-        public static readonly int Capacity = 15;
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //      public Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        private int conditionValue;
-
-        /// <summary>[Range(1, 15)] 条件数</summary>
-        /// <exception cref="PropertyOutOfRangeException">1～4以外の値を設定しようとした場合</exception>
-        public int ConditionValue
-        {
-            get => conditionValue;
-            set
-            {
-                if (value < 1 || Capacity < value)
-                    throw new PropertyOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(ConditionValue), 1, 4, value)
-                    );
-                conditionValue = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //      Constructor
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Required
 
         /// <summary>
         ///     コンストラクタ
         /// </summary>
-        internal ConditionStringList() : base(Capacity)
-        {
-        }
-
-        /// <summary>
-        ///     コンストラクタ
-        /// </summary>
-        /// <param name="items">初期リスト</param>
-        /// <exception cref="TypeInitializationException">派生クラスの設定値が不正な場合</exception>
+        /// <param name="settings">設定DTO</param>
         /// <exception cref="ArgumentNullException">
-        ///     itemsがnullの場合、
-        ///     またはitems中にnullが含まれる場合
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
         /// </exception>
-        /// <exception cref="InvalidOperationException">itemsの要素数が不適切な場合</exception>
-        public ConditionStringList(IEnumerable<ConditionStringDesc> items) : base(items)
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に不適切な <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public ConditionStringList(IConditionStringListSettings settings)
+            : this(
+                ValidateInitSettings(settings),
+                BuildSimpleList,
+                BuildItemFromSettings
+            )
         {
         }
 
+        private static IConditionStringListSettings ValidateInitSettings(IConditionStringListSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Settings is null,
+                nameof(settings),
+                nameof(settings.Settings)
+            );
+            ThrowHelper.ValidateArgumentPropertyItemsHasNotNull(
+                settings.Settings.HasNullItem(),
+                nameof(settings),
+                nameof(settings.Settings)
+            );
+
+            return settings;
+        }
+
+        private static SimpleList<ConditionStringDesc> BuildSimpleList(
+            IEnumerable<IConditionStringDescSettings> settings
+        )
+        {
+            return new SimpleList<ConditionStringDesc>(
+                valueBuilder: new SimpleListValueBuilder<ConditionStringDesc>(_ => new ConditionStringDesc()),
+                initValues: settings.Select((setting, i) => BuildItemFromSettings(i, setting))
+            );
+        }
+
+        /*
+         * SourceGenerator が作成する RequiredConstructor で使用されるメソッド。
+         * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
+         */
+        private static ConditionStringDesc BuildItemFromSettings(
+            int index,
+            IConditionStringDescSettings settings
+        )
+        {
+            return new ConditionStringDesc(settings);
+        }
+
+        /*
+         * SourceGenerator が作成する RequiredConstructor で使用されるメソッド。
+         * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
+         */
+        private protected IWodiLibListValidator<IConditionStringListSettings, IConditionStringDescSettings>
+            BuildValidator(
+                IConditionStringListSettings _
+            )
+        {
+            return new RestrictedCapacityListValidator<IConditionStringListSettings, IConditionStringDescSettings>(
+                countGetter: () => Count,
+                minCapacityGetter: GetMinCapacity,
+                maxCapacityGetter: GetMaxCapacity
+            );
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public ConditionStringList() : this(new ConditionStringListSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
 
         /// <summary>
         ///     右辺に数値変数を設定している条件を探し、その最大のインデックスを返す。
         /// </summary>
-        /// <returns>右辺に数値変数を設定している条件のインデックス最大値（0～4）</returns>
+        /// <returns>右辺に数値変数を設定している条件のインデックス最大値（1～16）</returns>
+        [ImmutableMethod]
+        [FixedLengthListMethod]
         public int SearchUseNumberVariableForRightSideMax()
         {
-            for (var i = ConditionValue - 1; i >= 0; i--)
+            for (var i = Math.Min(Count - 1, 3); i >= 0; i--)
             {
                 if (this[i].IsUseNumberVariable) return i + 1;
             }
@@ -95,32 +159,19 @@ namespace WodiLib.Event.EventCommand
         }
 
         /// <inheritdoc/>
-        public bool ItemEquals(ConditionStringList? other)
+        public bool ItemEquals(IConditionStringListSettings? other)
         {
+            if (ReferenceEquals(null, other)) return false;
             if (ReferenceEquals(this, other)) return true;
-            if (ReferenceEquals(other, null)) return false;
 
-            return ConditionValue == other.ConditionValue
-                   && this.SequenceEqual(other);
+            return Settings.SequenceEqual(
+                other.Settings,
+                EqualityComparerFactory.Create<IConditionStringDescSettings>()
+            );
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #endregion
 
-        /// <inheritdoc />
-        /// <summary>
-        ///     格納対象のデフォルトインスタンスを生成する。
-        /// </summary>
-        /// <param name="index">挿入インデックス</param>
-        /// <returns>デフォルトインスタンス</returns>
-        protected override ConditionStringDesc MakeDefaultItem(int index)
-            => new();
-
-        /// <inheritdoc/>
-        protected override IWodiLibListValidator<ConditionStringDesc> GenerateValidatorForItems()
-        {
-            return new FixedLengthListValidator<ConditionStringDesc>(this, Capacity);
-        }
+        #endregion
     }
 }

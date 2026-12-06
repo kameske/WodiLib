@@ -9,116 +9,139 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.Domain.Collection.Attributes;
 using WodiLib.Sys;
 using WodiLib.Sys.Collections;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <summary>
-    /// 選択肢リスト
-    /// </summary>
-    public partial class ChoiceCaseList : FixedLengthList<string, ChoiceCaseList>
+    public partial record ChoiceCaseListSettings
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        /// <summary>
+        ///     最小要素を持つコンストラクタ
+        /// </summary>
+        public ChoiceCaseListSettings() : this(
+            ChoiceCaseList.MinCapacity.Iterate(_ => "").ToList()
+        )
+        {
+        }
+    }
 
-        /// <summary>リスト数</summary>
-        public static int Capacity => 12;
+    /// <summary>
+    ///     選択肢リスト
+    /// </summary>
+    [RestrictedCapacityListImplementTemplate(
+        Description = "選択肢リスト",
+        MaxCapacity = "12",
+        MinCapacity = "1",
+        ElementType = typeof(string)
+    )]
+    public partial class ChoiceCaseList
+    {
+        #region Constructors
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        private int caseValue = 1;
+        #region Required
 
         /// <summary>
-        /// [Range(1, 12)] 選択肢数
+        ///     コンストラクタ
         /// </summary>
-        /// <exception cref="PropertyOutOfRangeException">1～12以外の値を設定した場合</exception>
-        public int CaseValue
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に不適切な <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public ChoiceCaseList(IChoiceCaseListSettings settings)
+            : this(
+                ValidateInitSettings(settings),
+                BuildSimpleList,
+                BuildItemFromSettings
+            )
         {
-            get => caseValue;
-            set
-            {
-                if (value < 1 || 12 < value)
-                    throw new PropertyOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(CaseValue), 1, 12, value)
-                    );
-                caseValue = value;
-            }
         }
+
+        private static IChoiceCaseListSettings ValidateInitSettings(IChoiceCaseListSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Settings is null,
+                nameof(settings),
+                nameof(settings.Settings)
+            );
+            ThrowHelper.ValidateArgumentPropertyItemsHasNotNull(
+                settings.Settings.HasNullItem(),
+                nameof(settings),
+                nameof(settings.Settings)
+            );
+
+            return settings;
+        }
+
+        private static SimpleList<string> BuildSimpleList(IEnumerable<string> settings)
+        {
+            return new SimpleList<string>(
+                valueBuilder: new SimpleListValueBuilder<string>(_ => ""),
+                initValues: settings
+            );
+        }
+
+        /*
+         * SourceGenerator が作成する RequiredConstructor で使用されるメソッド。
+         * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
+         */
+        private static string BuildItemFromSettings(int index, string settings)
+        {
+            return settings;
+        }
+
+        /*
+         * SourceGenerator が作成する RequiredConstructor で使用されるメソッド。
+         * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
+         */
+        private IWodiLibListValidator<IChoiceCaseListSettings, string> BuildValidator(
+            IChoiceCaseListSettings _
+        )
+        {
+            return new RestrictedCapacityListValidator<IChoiceCaseListSettings, string>(
+                countGetter: () => Count,
+                minCapacityGetter: GetMinCapacity,
+                maxCapacityGetter: GetMaxCapacity
+            );
+        }
+
+        #endregion
+
+        #region Convenience
 
         /// <summary>
-        /// 選択肢番号を指定して文字列を取得する。
+        ///     コンストラクタ
         /// </summary>
-        /// <param name="index">[Range(0, CaseValue - 1)] 選択肢番号</param>
-        /// <returns>選択肢番号に対応した文字列</returns>
-        /// <exception cref="ArgumentOutOfRangeException">0～選択肢最大番号以外の値を設定した場合</exception>
-        [Obsolete("インデクサを通じて値を取得してください。 Ver2.4で削除します。")]
-        public string Get(int index)
+        public ChoiceCaseList() : this(new ChoiceCaseListSettings())
         {
-            if (index < 0 || CaseValue <= index)
-                throw new ArgumentOutOfRangeException(
-                    ErrorMessage.OutOfRange(nameof(index), 0, CaseValue - 1, index)
-                );
-            return this[index];
         }
 
-        /// <summary>
-        /// 選択肢番号を指定して内容を更新する。
-        /// </summary>
-        /// <param name="index">[Range(0, CaseValue - 1)] 選択肢番号</param>
-        /// <param name="src">[NotNull] 更新文字列</param>
-        /// <exception cref="ArgumentOutOfRangeException">0～選択肢最大番号以外の値を設定した場合</exception>
-        /// <exception cref="ArgumentNullException">srcがnullの場合</exception>
-        [Obsolete("インデクサを通じて値を設定してください。 Ver2.4で削除します。")]
-        public void Set(int index, string src)
-        {
-            if (index < 0 || CaseValue <= index)
-                throw new ArgumentOutOfRangeException(
-                    ErrorMessage.OutOfRange(nameof(index), 0, CaseValue - 1, index)
-                );
-            if (src is null)
-                throw new ArgumentNullException(
-                    ErrorMessage.NotNull(nameof(src))
-                );
-            this[index] = src;
-        }
+        #endregion
+
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Constructor
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <summary>
-        /// コンストラクタ
-        /// </summary>
-        public ChoiceCaseList() : base(Enumerable.Repeat("", 12))
+        #region Methods
+
+        #region public
+
+        /// <inheritdoc/>
+        public bool ItemEquals(IChoiceCaseListSettings? other)
         {
+            if (ReferenceEquals(null, other)) return false;
+            if (ReferenceEquals(this, other)) return true;
+
+            return Settings.SequenceEqual(other.Settings);
         }
 
-        /// <summary>
-        /// コンストラクタ
-        /// </summary>
-        /// <param name="items">初期リスト</param>
-        /// <exception cref="ArgumentNullException">itemsがnullの場合</exception>
-        /// <exception cref="InvalidOperationException">itemsの要素数が12以外の場合</exception>
-        [Obsolete]
-        public ChoiceCaseList(IEnumerable<string> items) : base(items)
-        {
-        }
+        #endregion
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        protected override string MakeDefaultItem(int index) => "";
-
-        /// <inheritdoc />
-        protected override IWodiLibListValidator<string> GenerateValidatorForItems()
-        {
-            return new CustomValidator(this);
-        }
+        #endregion
     }
 }

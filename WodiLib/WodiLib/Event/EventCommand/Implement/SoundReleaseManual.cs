@@ -7,70 +7,139 @@
 // ========================================
 
 using System;
-using System.ComponentModel;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 using WodiLib.Sys.Cmn;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・サウンド（メモリ手動解放）
-    /// </summary>
-    [Serializable]
-    public class SoundReleaseManual : SoundBase
+    public partial interface ISoundReleaseManualSettings
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        private const string EventCommandSentenceFormat = "メモリ解放";
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        public override EventCommandCode EventCommandCode => EventCommandCode.Sound;
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
         /// <summary>処理内容コード値</summary>
-        protected override ExecType ExecCode => ExecType.ReleaseManual;
+        public EventCommandSoundExecType ExecType { get; }
+    }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Internal Override Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+    public partial record SoundReleaseManualSettings
+    {
+        /// <summary>処理内容コード値</summary>
+        public EventCommandSoundExecType ExecType => EventCommandSoundExecType.ReleaseManual;
+    }
 
-        internal override bool UseDurationStrIfStop => false;
+    [Model(Description = "イベントコマンド・サウンド（メモリ手動解放）")]
+    public partial class SoundReleaseManual
+    {
+        #region Constructors
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Required
 
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandExecMainSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public SoundReleaseManual(ISoundReleaseManualSettings settings)
         {
-            return EventCommandSentenceFormat;
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.AudioType is null,
+                nameof(settings),
+                nameof(settings.AudioType)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.AudioFileName is null,
+                nameof(settings),
+                nameof(settings.AudioFileName)
+            );
+
+            SoundImpl = new SoundInternal(
+                new SoundInternalSettings
+                {
+                    EventCommandCode = settings.EventCommandCode,
+                    ExecType = settings.ExecType,
+                    AudioType = settings.AudioType,
+                    SoundId = settings.SoundId,
+                    Specification = settings.Specification,
+                    FadeTime = settings.FadeTime,
+                    NumberVariable = settings.NumberVariable,
+                    StartTime = settings.StartTime,
+                    Volume = settings.Volume,
+                    Frequency = settings.Frequency,
+                    LoopPoint = settings.LoopPoint,
+                    AudioFileName = settings.AudioFileName,
+                    UseDetailStringByEventCommandSentence = true,
+                    UseDurationStrIfStop = false,
+                }
+            );
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => SoundImpl.NumberVariableCount,
+                stringVariableCountGetter: () => SoundImpl.StringVariableCount,
+                safetyNumberVariableGetter: SoundImpl.GetSafetyNumberVariable,
+                safetyStringVariableGetter: SoundImpl.GetSafetyStringVariable,
+                safetyNumberVariableSetter: SoundImpl.SetSafetyNumberVariable,
+                safetyStringVariableSetter: SoundImpl.SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     VersionCheck
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(SoundImpl);
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public SoundReleaseManual() : this(new SoundReleaseManualSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
-        /// <summary>
-        /// VersionConfigにセットされたバージョンとイベントコマンドの内容を確認し、
-        /// イベントコマンドの内容が設定バージョンに対応していないものであれば警告ログを出力する。
-        /// </summary>
-        public override void OutputVersionWarningLogIfNeed()
+        #region Methods
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
         {
             if (VersionConfig.IsGreaterVersion(WoditorVersion.Ver2_20))
             {
@@ -78,14 +147,50 @@ namespace WodiLib.Event.EventCommand
             }
         }
 
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(ISoundReleaseManualSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && AudioType == other.AudioType
+                   && SoundId == other.SoundId
+                   && Specification == other.Specification
+                   && FadeTime == other.FadeTime
+                   && NumberVariable == other.NumberVariable
+                   && StartTime == other.StartTime
+                   && Volume == other.Volume
+                   && Frequency == other.Frequency
+                   && LoopPoint == other.LoopPoint
+                   && AudioFileName == other.AudioFileName
+                ;
+        }
+
+        #endregion
+
+        #region private
+
         /// <summary>
-        /// 設定バージョン = 2.20以上 の場合の警告
+        ///     設定バージョン = 2.20以上 の場合の警告
         /// </summary>
         private void OutputVersionWarningLogIfNeed_GreaterVer2_20()
         {
-            WodiLibLogger.Warning(VersionWarningMessage.NotGreaterInCommand($"{nameof(SoundReleaseAll)}",
-                VersionConfig.GetConfigWoditorVersion(),
-                WoditorVersion.Ver2_20));
+            WodiLibLogger.GetInstance()
+                .Warning(
+                    VersionWarningMessage.NotGreaterInCommand(
+                        $"{nameof(SoundReleaseAll)}",
+                        VersionConfig.GetConfigWoditorVersion(),
+                        WoditorVersion.Ver2_20
+                    )
+                );
         }
+
+        #endregion
+
+        #endregion
     }
 }

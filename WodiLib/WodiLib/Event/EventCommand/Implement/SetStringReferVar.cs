@@ -7,105 +7,182 @@
 // ========================================
 
 using System;
-using System.ComponentModel;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
+using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・文字列操作（変数指定）
-    /// </summary>
-    [Serializable]
-    public class SetStringReferVar : SetStringBase
+    [Model(Description = "イベントコマンド・文字列操作（変数指定）")]
+    public partial class SetStringReferVar
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
+        #region Properties
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => NumberVariableCount;
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => StringVariableCount;
+
+        /// <summary>ロード位置</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int RightSide
+        {
+            [Pure] get => rightSide;
+            set => SetField(ref rightSide, value);
+        }
+
+        #endregion
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        private const string EventCommandSentenceFormat = "位置[{0}]の文字列";
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        public override byte NumberVariableCount => 0x04;
-
-        /// <inheritdoc />
-        public override byte StringVariableCount => 0x00;
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Fields
 
         private int rightSide;
 
-        /// <summary>ロード位置</summary>
-        public int RightSide
-        {
-            get => rightSide;
-            set
-            {
-                rightSide = value;
-                NotifyPropertyChanged();
-            }
-        }
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Abstract Property
+
+        #region Constructors
+
+        #region Required
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public SetStringReferVar(ISetStringReferVarSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.AssignmentOperator is null,
+                nameof(settings),
+                nameof(settings.AssignmentOperator)
+            );
+
+            SetStringImpl = new SetStringInternal(
+                new SetStringInternalSettings
+                {
+                    LeftSide = settings.LeftSide,
+                    IsIndicateNumberVariable = settings.IsIndicateNumberVariable,
+                    AssignmentOperator = settings.AssignmentOperator,
+                    RightSidePropertyCode = EventCommandConstant.SetString.RightSidePropertyCode.ReferVar,
+                    // RightSideSpecialSettingsCodeGetter = () => 0,
+                    // RightSideSpecialSettingsCodeSetter = _ => { },
+                    RightSideOptionGetter = () => RightSide,
+                    RightSideOptionSetter = v => RightSide = v,
+                    // RightSideStringGetter = () => "",
+                    // RightSideStringSetter = _ => {},
+                    // RightSideReplaceStringGetter = () => "",
+                    // RightSideReplaceStringSetter = _ => {},
+                    NumberVariableCountGetter = () => 0x04,
+                    StringVariableCountGetter = () => 0x00,
+                }
+            );
+
+            impl = new EventCommandInternal(
+                commandCode: SetStringImpl.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => SetStringImpl.NumberVariableCount,
+                stringVariableCountGetter: () => SetStringImpl.StringVariableCount,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            RightSide = settings.RightSide;
+
+            PropagatePropertyChangeEvent();
+        }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(SetStringImpl);
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public SetStringReferVar() : this(new SetStringReferVarSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
-        /// <summary>右辺設定コード値</summary>
-        protected override byte RightSidePropertyCode
-            => EventCommandConstant.SetString.RightSidePropertyCode.ReferVar;
+        #region Methods
 
-        /// <inheritdoc />
-        /// <summary>右辺特殊設定コード値</summary>
-        protected override byte RightSideSpecialSettingsCode
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
         {
-            get => 0;
-            set { }
         }
 
-        /// <inheritdoc />
-        /// <summary>右辺オプション</summary>
-        protected override int RightSideOption
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(ISetStringReferVarSettings? other)
         {
-            get => RightSide;
-            set => RightSide = value;
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && RightSide == other.RightSide
+                   && LeftSide == other.LeftSide
+                   && IsIndicateNumberVariable == other.IsIndicateNumberVariable
+                   && AssignmentOperator == other.AssignmentOperator
+                ;
         }
 
-        /// <inheritdoc />
-        /// <summary>右辺文字列</summary>
-        protected override string RightSideString
-        {
-            get => "";
-            set { }
-        }
+        #endregion
 
-        /// <inheritdoc />
-        /// <summary>右辺置換文字列</summary>
-        protected override string RightSideReplaceString
-        {
-            get => "";
-            set { }
-        }
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandRightSideSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
-        {
-            var loadVarStr = resolver.GetVariableAddressStringIfVariableAddress(RightSide, type, desc);
-
-            return string.Format(EventCommandSentenceFormat, loadVarStr);
-        }
+        #endregion
     }
 }

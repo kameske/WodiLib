@@ -43,7 +43,6 @@
         </Compile>
         <Compile Remove="Generated\**\*.cs"/>
         <Compile Remove="Common\**"/>
-        <Compile Remove="Event\**"/>
         <Compile Remove="Map\**"/>
         <Compile Remove="Project\**"/>
         <Compile Remove="Ini\**"/>
@@ -85,7 +84,6 @@
             <LastGenOutput>TestResources.Designer.cs</LastGenOutput>
         </EmbeddedResource>
         <EmbeddedResource Remove="Common\**"/>
-        <EmbeddedResource Remove="Event\**"/>
         <EmbeddedResource Remove="Map\**"/>
         <EmbeddedResource Remove="Project\**"/>
         <EmbeddedResource Remove="Ini\**"/>
@@ -118,7 +116,6 @@
 
     <ItemGroup>
         <None Remove="Common\**"/>
-        <None Remove="Event\**"/>
         <None Remove="Ini\**"/>
         <None Remove="IO\TestData\Common\**"/>
         <None Remove="IO\TestData\CommonEventDat\**"/>

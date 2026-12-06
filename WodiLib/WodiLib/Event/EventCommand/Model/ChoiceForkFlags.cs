@@ -7,73 +7,122 @@
 // ========================================
 
 using System;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <summary>
-    /// 選択肢分岐フラグ
-    /// </summary>
-    [Serializable]
-    public class ChoiceForkFlags : ModelBase<ChoiceForkFlags>
+    [Model(Description = "選択肢分岐フラグ")]
+    public partial class ChoiceForkFlags
     {
-        private bool isStopForce;
+        #region Properties
+
+        #region public
 
         /// <summary>強制中断フラグ</summary>
+        [ImmutableProperty]
+        [SettingsProperty]
         public bool IsStopForce
         {
-            get => isStopForce;
-            set
-            {
-                isStopForce = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => isStopForce;
+            set => SetField(ref isStopForce, value);
         }
-
-        private bool isForkLeftKey;
 
         /// <summary>左キー分岐</summary>
+        [ImmutableProperty]
+        [SettingsProperty]
         public bool IsForkLeftKey
         {
-            get => isForkLeftKey;
-            set
-            {
-                isForkLeftKey = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => isForkLeftKey;
+            set => SetField(ref isForkLeftKey, value);
         }
-
-        private bool isForkRightKey;
 
         /// <summary>右キー分岐</summary>
+        [ImmutableProperty]
+        [SettingsProperty]
         public bool IsForkRightKey
         {
-            get => isForkRightKey;
-            set
-            {
-                isForkRightKey = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => isForkRightKey;
+            set => SetField(ref isForkRightKey, value);
         }
 
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Fields
+
+        private bool isStopForce;
+        private bool isForkLeftKey;
+        private bool isForkRightKey;
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Constructors
+
+        #region Required
+
         /// <summary>
-        /// コンストラクタ
+        ///     コンストラクタ
         /// </summary>
-        /// <param name="src">[CanBeNull] バイトコード</param>
-        public ChoiceForkFlags(byte? src = null)
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        public ChoiceForkFlags(IChoiceForkFlagsSettings settings)
         {
-            if (!src.HasValue) return;
-            IsStopForce = (src & StopForceFlag) != 0;
-            IsForkLeftKey = (src & ForkLeftKeyFlag) != 0;
-            IsForkRightKey = (src & ForkRightKeyFlag) != 0;
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+
+            isStopForce = settings.IsStopForce;
+            isForkLeftKey = settings.IsForkLeftKey;
+            isForkRightKey = settings.IsForkRightKey;
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public ChoiceForkFlags() : this(new ChoiceForkFlagsSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <summary>
+        ///     各種フラグを初期化する。
+        /// </summary>
+        /// <param name="settings">初期化設定</param>
+        public void Reset(IChoiceForkFlagsSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+
+            IsStopForce = settings.IsStopForce;
+            IsForkLeftKey = settings.IsForkLeftKey;
+            IsForkRightKey = settings.IsForkRightKey;
         }
 
         /// <summary>
-        /// 値を比較する。
+        ///     値を比較する。
         /// </summary>
         /// <param name="other">比較対象</param>
-        /// <returns>一致する場合、true</returns>
-        public override bool ItemEquals(ChoiceForkFlags? other)
+        /// <returns>一致する場合、<see langword="true"/></returns>
+        public bool ItemEquals(IChoiceForkFlagsSettings? other)
         {
             if (ReferenceEquals(null, other)) return false;
             if (ReferenceEquals(this, other)) return true;
@@ -82,26 +131,8 @@ namespace WodiLib.Event.EventCommand
                    && IsForkRightKey == other.IsForkRightKey;
         }
 
-        /// <summary>
-        /// バイトに変換する。
-        /// </summary>
-        /// <returns>バイトデータ</returns>
-        public byte ToByte()
-        {
-            byte result = 0x00;
-            if (IsStopForce) result += StopForceFlag;
-            if (IsForkLeftKey) result += ForkLeftKeyFlag;
-            if (IsForkRightKey) result += ForkRightKeyFlag;
-            return result;
-        }
+        #endregion
 
-        /// <summary>強制中断フラグ</summary>
-        private const byte StopForceFlag = 0x04;
-
-        /// <summary>左キー分岐フラグ</summary>
-        private const byte ForkLeftKeyFlag = 0x01;
-
-        /// <summary>右キー分岐フラグ</summary>
-        private const byte ForkRightKeyFlag = 0x02;
+        #endregion
     }
 }

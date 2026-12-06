@@ -3,9 +3,9 @@
     <PropertyGroup>
         <Nullable>enable</Nullable>
         <PackageId>WodiLib</PackageId>
-        <PackageVersion>2.3.65534.45</PackageVersion>
+        <PackageVersion>2.3.65534.46</PackageVersion>
         <Copyright>Copyright 2019 kameske</Copyright>
-        <Version>2.3.65534.45</Version>
+        <Version>2.3.65534.46</Version>
         <PackageProjectUrl>https://github.com/kameske/WodiLib</PackageProjectUrl>
         <PackageLicenseUrl/>
         <RepositoryUrl>https://github.com/kameske/WodiLib.git</RepositoryUrl>
@@ -14,7 +14,7 @@
         <Authors>Kameske</Authors>
         <RootNamespace>WodiLib</RootNamespace>
         <Product>WodiLib</Product>
-        <AssemblyVersion>2.3.65534.45</AssemblyVersion>
+        <AssemblyVersion>2.3.65534.46</AssemblyVersion>
         <AssemblyName>WodiLib</AssemblyName>
         <LangVersion>10</LangVersion>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -37,9 +37,6 @@
         <ProjectReference Include="..\WodiLib.SourceGenerator\WodiLib.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
         <Compile Remove="Generated\**\*.cs"/>
         <Compile Remove="Common\**"/>
-        <Compile Remove="Event\**"/>
-        <Compile Remove="IO\BinarySerializer\Event\**"/>
-        <Compile Remove="IO\Event\**"/>
         <Compile Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandCodeImplementTemplate.cs">
             <AutoGen>True</AutoGen>
             <DesignTime>True</DesignTime>
@@ -77,6 +74,8 @@
         <Compile Remove="IO\Map\**"/>
         <Compile Remove="Ini\**"/>
         <Compile Remove="Map\**"/>
+        <Compile Include="Map\Helper\MapEventIdCheckHelper.cs"/>
+        <Compile Include="Map\ValueObject\MapEventId.cs"/>
         <Compile Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandTransferImplementTemplate.cs">
             <AutoGen>True</AutoGen>
             <DesignTime>True</DesignTime>
@@ -228,9 +227,6 @@
             <LastGenOutput>_CharaMoveCommandImplicitOperatorTemplate.cs</LastGenOutput>
         </None>
         <None Remove="Common\**"/>
-        <None Remove="Event\**"/>
-        <None Remove="IO\BinarySerializer\Event\**"/>
-        <None Remove="IO\Event\**"/>
         <None Remove="Project\**"/>
         <None Remove="IO\BinarySerializer\Map\**"/>
         <None Remove="IO\Common\**"/>
@@ -310,9 +306,6 @@
 
     <ItemGroup>
         <EmbeddedResource Remove="Common\**"/>
-        <EmbeddedResource Remove="Event\**"/>
-        <EmbeddedResource Remove="IO\BinarySerializer\Event\**"/>
-        <EmbeddedResource Remove="IO\Event\**"/>
         <EmbeddedResource Remove="IO\BinarySerializer\Map\**"/>
         <EmbeddedResource Remove="IO\Common\**"/>
         <EmbeddedResource Remove="IO\Ini\**"/>

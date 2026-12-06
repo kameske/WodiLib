@@ -6,16 +6,20 @@
 // see LICENSE file
 // ========================================
 
-using System.ComponentModel;
+
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     キー入力（基本）方向キー種別
     /// </summary>
-    public class DirectionKeyType : TypeSafeEnum<DirectionKeyType>
+    [TypeSafeEnumJsonConvert]
+    public partial class DirectionKeyType : TypeSafeEnum<DirectionKeyType>
     {
         /// <summary>受け付けない</summary>
         public static readonly DirectionKeyType NotAccept;
@@ -44,50 +48,82 @@ namespace WodiLib.Event.EventCommand
         /// <summary>右のみ</summary>
         public static readonly DirectionKeyType Right;
 
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<DirectionKeyType> AllItems => EnumItems.AllEnums;
+
         static DirectionKeyType()
         {
-            NotAccept = new DirectionKeyType(nameof(NotAccept), 0x00,
-                "");
-            FourDirections = new DirectionKeyType(nameof(FourDirections), 0x01,
-                "4方向");
-            EightDirections = new DirectionKeyType(nameof(EightDirections), 0x02,
-                "8方向");
-            Up = new DirectionKeyType(nameof(Up), 0x03,
-                "上(8)のみ");
-            Down = new DirectionKeyType(nameof(Down), 0x04,
-                "下(2)のみ");
-            Left = new DirectionKeyType(nameof(Left), 0x05,
-                "左(4)のみ");
-            Right = new DirectionKeyType(nameof(Right), 0x06,
-                "右(6)のみ");
-            UpDown = new DirectionKeyType(nameof(UpDown), 0x07,
-                "上下(8,2)");
-            LeftRight = new DirectionKeyType(nameof(LeftRight), 0x08,
-                "左右(4,6)");
+            NotAccept = new DirectionKeyType(
+                nameof(NotAccept),
+                0x00
+            );
+            FourDirections = new DirectionKeyType(
+                nameof(FourDirections),
+                0x01
+            );
+            EightDirections = new DirectionKeyType(
+                nameof(EightDirections),
+                0x02
+            );
+            Up = new DirectionKeyType(
+                nameof(Up),
+                0x03
+            );
+            Down = new DirectionKeyType(
+                nameof(Down),
+                0x04
+            );
+            Left = new DirectionKeyType(
+                nameof(Left),
+                0x05
+            );
+            Right = new DirectionKeyType(
+                nameof(Right),
+                0x06
+            );
+            UpDown = new DirectionKeyType(
+                nameof(UpDown),
+                0x07
+            );
+            LeftRight = new DirectionKeyType(
+                nameof(LeftRight),
+                0x08
+            );
         }
 
-        private DirectionKeyType(string id, byte code,
-            string eventCommandSentence) : base(id)
+        private DirectionKeyType(
+            string id,
+            byte code
+        ) : base(id)
         {
             Code = code;
-            EventCommandSentence = eventCommandSentence;
         }
 
         /// <summary>値</summary>
         public byte Code { get; }
-
-        /// <summary>イベントコマンド文</summary>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        internal string EventCommandSentence { get; }
 
         /// <summary>
         ///     バイト値からインスタンスを取得する。
         /// </summary>
         /// <param name="code">バイト値</param>
         /// <returns>インスタンス</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="code"/> が <see cref="DirectionKeyType"/> の値として不適切な場合。
+        /// </exception>
         public static DirectionKeyType FromByte(byte code)
         {
-            return AllItems.First(x => x.Code == code);
+            try
+            {
+                return AllItems.First(x => x.Code == code);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(DirectionKeyType), "バイト値")
+                );
+            }
         }
     }
 }

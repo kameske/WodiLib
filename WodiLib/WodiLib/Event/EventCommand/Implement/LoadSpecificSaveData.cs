@@ -8,52 +8,177 @@
 
 using System;
 using System.ComponentModel;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・セーブデータの内容読込
-    /// </summary>
-    [Serializable]
-    public class LoadSpecificSaveData : EventCommandBase
+    [Model(Description = "イベントコマンド・セーブデータの内容読込")]
+    public partial class LoadSpecificSaveData
     {
+        #region Properties
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => NumberVariableCount;
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => StringVariableCount;
+
+        /// <summary>読み込み先</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "2000000")]
+        public int LeftSide
+        {
+            [Pure] get => leftSide;
+            set => SetField(ref leftSide, value);
+        }
+
+        /// <summary>セーブデータ番号</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "1")]
+        public int SaveNumber
+        {
+            [Pure] get => saveNumber;
+            set => SetField(ref saveNumber, value);
+        }
+
+        /// <summary>読み込み元アドレス</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "2000000")]
+        public int LoadVariable
+        {
+            [Pure] get => loadVariable;
+            set => SetField(ref loadVariable, value);
+        }
+
+        /// <summary>X番の変数呼び出し</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
+        public bool IsUseVariableX
+        {
+            [Pure] get => isUseVariableX;
+            set => SetField(ref isUseVariableX, value);
+        }
+
+        #endregion
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
+
+        #region Fields
+
+        private int leftSide;
+        private int saveNumber;
+        private int loadVariable;
+        private bool isUseVariableX;
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        private const string EventCommandSentenceFormat
-            = "■ｾｰﾌﾞﾃﾞｰﾀの内容読込： {0} = ｾｰﾌﾞﾃﾞｰﾀ[{1}]の {2}";
+        #region Constructors
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Required
 
-        /// <inheritdoc />
-        public override EventCommandCode EventCommandCode => EventCommandCode.LoadVariable;
-
-        /// <inheritdoc />
-        public override byte NumberVariableCount => 0x05;
-
-        /// <inheritdoc />
-        public override byte StringVariableCount => 0x00;
-
-        /// <inheritdoc />
-        protected override EventCommandColorSet EventCommandColorSet
-            => EventCommandColorSet.Purple;
-
-        /// <inheritdoc />
         /// <summary>
-        /// インデックスを指定して数値変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public LoadSpecificSaveData(ILoadSpecificSaveDataSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+
+            leftSide = settings.LeftSide;
+            saveNumber = settings.SaveNumber;
+            loadVariable = settings.LoadVariable;
+            isUseVariableX = settings.IsUseVariableX;
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => 0x05,
+                stringVariableCountGetter: () => 0x00,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
+        }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public LoadSpecificSaveData() : this(new LoadSpecificSaveDataSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <summary>
+        ///     インデックスを指定して数値変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
         /// </summary>
         /// <param name="index">[Range(0, 4)] インデックス</param>
         /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override int GetSafetyNumberVariable(int index)
+        [ImmutableMethod]
+        [Pure]
+        public int GetSafetyNumberVariable(int index)
         {
             switch (index)
             {
@@ -70,23 +195,42 @@ namespace WodiLib.Event.EventCommand
                     return LoadVariable;
 
                 case 4:
-                    return IsUseVariableX ? 0x01 : 0x00;
+                    return IsUseVariableX
+                        ? 0x01
+                        : 0x00;
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 0, 4, index));
+                        ErrorMessage.OutOfRange(nameof(index), 0, 4, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
         /// <summary>
-        /// 数値変数を設定する。
+        ///     インデックスを指定して文字列変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        /// </summary>
+        /// <param name="index">[Range(-, -)] インデックス</param>
+        /// <returns>インデックスに対応した値</returns>
+        /// <exception cref="ArgumentOutOfRangeException">常に。</exception>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        [ImmutableMethod]
+        [Pure]
+        public string GetSafetyStringVariable(int index)
+        {
+            throw new ArgumentOutOfRangeException();
+        }
+
+        /// <summary>
+        ///     数値変数を設定する。
         /// </summary>
         /// <param name="index">[Range(1, 4)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override void SetSafetyNumberVariable(int index, int value)
+        public void SetSafetyNumberVariable(int index, int value)
         {
             switch (index)
             {
@@ -108,105 +252,48 @@ namespace WodiLib.Event.EventCommand
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 1, 4, index));
+                        ErrorMessage.OutOfRange(nameof(index), 1, 4, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
         /// <summary>
-        /// インデックスを指定して文字列変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     文字列変数を設定する。
         /// </summary>
-        /// <param name="index">[Range(0, -)] インデックス</param>
-        /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">常に</exception>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public override string GetSafetyStringVariable(int index)
-        {
-            throw new ArgumentOutOfRangeException();
-        }
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 文字列変数を設定する。
-        /// </summary>
-        /// <param name="index">[Range(0, -)] インデックス</param>
+        /// <param name="index">[Range(-, -)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">常に</exception>
+        /// <exception cref="ArgumentOutOfRangeException">常に。</exception>
         [EditorBrowsable(EditorBrowsableState.Never)]
-        public override void SetSafetyStringVariable(int index, string value)
+        public void SetSafetyStringVariable(int index, string value)
         {
             throw new ArgumentOutOfRangeException();
         }
 
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandMainSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
         {
-            var leftSideStr = resolver.GetVariableAddressStringIfVariableAddress(LeftSide, type, desc);
-            var saveNumStr = resolver.GetVariableAddressStringIfVariableAddress(SaveNumber, type, desc);
-            var loadVarStr = resolver.GetVariableAddressStringIfVariableAddress(LoadVariable, type, desc);
-            if (IsUseVariableX) loadVarStr = $"V[{loadVarStr}]";
-            return string.Format(EventCommandSentenceFormat,
-                leftSideStr, saveNumStr, loadVarStr);
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        private int leftSide;
-
-        /// <summary>読み込み先</summary>
-        public int LeftSide
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(ILoadSpecificSaveDataSettings? other)
         {
-            get => leftSide;
-            set
-            {
-                leftSide = value;
-                NotifyPropertyChanged();
-            }
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && LeftSide == other.LeftSide
+                   && SaveNumber == other.SaveNumber
+                   && LoadVariable == other.LoadVariable
+                   && IsUseVariableX == other.IsUseVariableX
+                ;
         }
 
-        private int saveNumber;
+        #endregion
 
-        /// <summary>セーブデータ番号</summary>
-        public int SaveNumber
-        {
-            get => saveNumber;
-            set
-            {
-                saveNumber = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private int loadVariable;
-
-        /// <summary>読み込み元アドレス</summary>
-        public int LoadVariable
-        {
-            get => loadVariable;
-            set
-            {
-                loadVariable = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private bool isUseVariableX;
-
-        /// <summary>X番の変数呼び出し</summary>
-        public bool IsUseVariableX
-        {
-            get => isUseVariableX;
-            set
-            {
-                isUseVariableX = value;
-                NotifyPropertyChanged();
-            }
-        }
+        #endregion
     }
 }

@@ -6,135 +6,194 @@
 // see LICENSE file
 // ========================================
 
-using System;
-using System.Text;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <summary>
-    /// 基本キーセット
-    /// </summary>
-    [Serializable]
-    internal class ControlStandardKeySet : ModelBase<ControlStandardKeySet>
+    [Model(Description = "基本キーセット")]
+    internal partial class ControlStandardKeySet
     {
-        private static class InputKeyString
-        {
-            public const string Ok = "決定  ";
-            public const string Cancel = "ｷｬﾝｾﾙ  ";
-            public const string Sub = "サブ  ";
-            public const string Down = "↓ｷｰ  ";
-            public const string Left = "←ｷｰ  ";
-            public const string Right = "→ｷｰ  ";
-            public const string Up = "↑ｷｰ  ";
-        }
+        #region Constants
 
-        private bool ok;
+        #region private
 
+        internal static byte FlgOk => 0x01;
+        internal static byte FlgCancel => 0x02;
+        internal static byte FlgSub => 0x04;
+        internal static byte FlgDown => 0x10;
+        internal static byte FlgLeft => 0x20;
+        internal static byte FlgRight => 0x40;
+        internal static byte FlgUp => 0x80;
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Properties
+
+        #region public
+
+        [ImmutableProperty]
+        [SettingsProperty]
         public bool Ok
         {
-            get => ok;
-            set
-            {
-                ok = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => ok;
+            set => SetField(ref ok, value);
         }
 
-        private bool cancel;
-
+        [ImmutableProperty]
+        [SettingsProperty]
         public bool Cancel
         {
-            get => cancel;
-            set
-            {
-                cancel = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => cancel;
+            set => SetField(ref cancel, value);
         }
 
-        private bool sub;
-
+        [ImmutableProperty]
+        [SettingsProperty]
         public bool Sub
         {
-            get => sub;
-            set
-            {
-                sub = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => sub;
+            set => SetField(ref sub, value);
         }
 
-        private bool down;
-
+        [ImmutableProperty]
+        [SettingsProperty]
         public bool Down
         {
-            get => down;
-            set
-            {
-                down = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => down;
+            set => SetField(ref down, value);
         }
 
-        private bool left;
-
+        [ImmutableProperty]
+        [SettingsProperty]
         public bool Left
         {
-            get => left;
-            set
-            {
-                left = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => left;
+            set => SetField(ref left, value);
         }
 
-        private bool right;
-
+        [ImmutableProperty]
+        [SettingsProperty]
         public bool Right
         {
-            get => right;
-            set
-            {
-                right = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => right;
+            set => SetField(ref right, value);
         }
 
-        private bool up;
-
+        [ImmutableProperty]
+        [SettingsProperty]
         public bool Up
         {
-            get => up;
-            set
-            {
-                up = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => up;
+            set => SetField(ref up, value);
         }
 
-        private static byte FlgOk => 0x01;
-        private static byte FlgCancel => 0x02;
-        private static byte FlgSub => 0x04;
-        private static byte FlgDown => 0x10;
-        private static byte FlgLeft => 0x20;
-        private static byte FlgRight => 0x40;
-        private static byte FlgUp => 0x80;
+        #endregion
 
-        public ControlStandardKeySet(byte? flg = null)
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Fields
+
+        private bool ok;
+        private bool cancel;
+        private bool sub;
+
+        private bool down;
+        private bool left;
+        private bool right;
+        private bool up;
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Constructors
+
+        #region Required
+
+        public ControlStandardKeySet(IControlStandardKeySetSettings src)
         {
-            if (flg is null) return;
-            byte tFlg = (byte) flg;
-            Ok = (tFlg & FlgOk) != 0;
-            Cancel = (tFlg & FlgCancel) != 0;
-            Sub = (tFlg & FlgSub) != 0;
-            Down = (tFlg & FlgDown) != 0;
-            Left = (tFlg & FlgLeft) != 0;
-            Right = (tFlg & FlgRight) != 0;
-            Up = (tFlg & FlgUp) != 0;
+            ThrowHelper.ValidateArgumentNotNull(src is null, nameof(src));
+
+            Ok = src.Ok;
+            Cancel = src.Cancel;
+            Sub = src.Sub;
+            Down = src.Down;
+            Left = src.Left;
+            Right = src.Right;
+            Up = src.Up;
         }
 
-        public byte ToByte()
+        #endregion
+
+        #region Convenience
+
+        public ControlStandardKeySet() : this(new ControlStandardKeySetSettings())
+        {
+        }
+
+        public ControlStandardKeySet(byte src) : this(
+            new ControlStandardKeySetSettings
+            {
+                Ok = (src & FlgOk) != 0,
+                Cancel = (src & FlgCancel) != 0,
+                Sub = (src & FlgSub) != 0,
+                Down = (src & FlgDown) != 0,
+                Left = (src & FlgLeft) != 0,
+                Right = (src & FlgRight) != 0,
+                Up = (src & FlgUp) != 0,
+            }
+        )
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        public void Reset(IControlStandardKeySetSettings src)
+        {
+            ThrowHelper.ValidateArgumentNotNull(src is null, nameof(src));
+
+            Ok = src.Ok;
+            Cancel = src.Cancel;
+            Sub = src.Sub;
+            Down = src.Down;
+            Left = src.Left;
+            Right = src.Right;
+            Up = src.Up;
+        }
+
+        public void Reset(byte src)
+            => Reset(new ControlStandardKeySet(src));
+
+        public bool ItemEquals(IControlStandardKeySetSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            if (ReferenceEquals(this, other)) return true;
+            return Ok == other.Ok
+                   && Cancel == other.Cancel
+                   && Sub == other.Sub
+                   && Down == other.Down
+                   && Left == other.Left
+                   && Right == other.Right
+                   && Up == other.Up;
+        }
+
+        public byte Serialize()
         {
             byte result = 0x00;
             if (Ok) result += FlgOk;
@@ -147,30 +206,8 @@ namespace WodiLib.Event.EventCommand
             return result;
         }
 
-        public string MakeEventCommandTargetKeySentence()
-        {
-            var builder = new StringBuilder();
-            if (Ok) builder.Append(InputKeyString.Ok);
-            if (Cancel) builder.Append(InputKeyString.Cancel);
-            if (Sub) builder.Append(InputKeyString.Sub);
-            if (Down) builder.Append(InputKeyString.Down);
-            if (Left) builder.Append(InputKeyString.Left);
-            if (Right) builder.Append(InputKeyString.Right);
-            if (Up) builder.Append(InputKeyString.Up);
-            return builder.ToString();
-        }
+        #endregion
 
-        public override bool ItemEquals(ControlStandardKeySet? other)
-        {
-            if (ReferenceEquals(null, other)) return false;
-            if (ReferenceEquals(this, other)) return true;
-            return Ok == other.Ok
-                   && Cancel == other.Cancel
-                   && Sub == other.Sub
-                   && Down == other.Down
-                   && Left == other.Left
-                   && Right == other.Right
-                   && Up == other.Up;
-        }
+        #endregion
     }
 }

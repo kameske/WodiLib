@@ -1,131 +1,166 @@
 using System;
-using Commons;
 using NUnit.Framework;
-using WodiLib.Event.CharaMoveCommand;
+using WodiLib.Event;
 using WodiLib.Test.Tools;
 
-namespace WodiLib.Test.Event.CharaMoveCommand
+namespace WodiLib.Test.Event
 {
     [TestFixture]
-    public class CharaMoveCommandValueTest
+    public class CharaMoveCommandValueTest : TestFixtureBase
     {
-        private static Logger logger;
-
         [SetUp]
         public static void Setup()
         {
-            LoggerInitializer.SetupLoggerForDebug();
-            logger = Logger.GetInstance();
+            InitializeTestHelpers();
         }
 
-        [TestCase(-2000000001, true)]
-        [TestCase(-2000000000, false)]
-        [TestCase(-1, false)]
-        [TestCase(0, false)]
-        [TestCase(9999999, false)]
-        [TestCase(10000000, false)]
-        [TestCase(2000000000, false)]
-        [TestCase(2000000001, true)]
-        public static void ConstructorIntTest(int value, bool isError)
-        {
-            var errorOccured = false;
-            try
-            {
-                var _ = new CharaMoveCommandValue(value);
-            }
-            catch (Exception ex)
-            {
-                logger.Exception(ex);
-                errorOccured = true;
-            }
+        #region Constructor
 
-            // エラーフラグが一致すること
-            Assert.AreEqual(errorOccured, isError);
-        }
-
-        [TestCase(-2000000001, true)]
-        [TestCase(-2000000000, false)]
-        [TestCase(-1, false)]
-        [TestCase(0, false)]
-        [TestCase(9999999, false)]
-        [TestCase(10000000, false)]
-        [TestCase(2000000000, false)]
-        [TestCase(2000000001, true)]
-        public static void CastIntToCharaMoveCommandValueTest(int value, bool isError)
-        {
-            var errorOccured = false;
-            try
-            {
-                var _ = (CharaMoveCommandValue)value;
-            }
-            catch (Exception ex)
-            {
-                logger.Exception(ex);
-                errorOccured = true;
-            }
-
-            // エラーフラグが一致すること
-            Assert.AreEqual(errorOccured, isError);
-        }
-
+        /// <summary>
+        ///     コンストラクタが正常に終了すること。
+        /// </summary>
         [TestCase(-2000000000)]
-        [TestCase(-1)]
-        [TestCase(0)]
-        [TestCase(9999999)]
-        [TestCase(10000000)]
         [TestCase(2000000000)]
-        public static void CastCharaMoveCommandValueToIntTest(int value)
+        public static void ConstructorIntTest_Success(int value)
         {
-            var castValue = 0;
-
-            var instance = new CharaMoveCommandValue(value);
-
-            var errorOccured = false;
-            try
-            {
-                castValue = instance;
-            }
-            catch (Exception ex)
-            {
-                logger.Exception(ex);
-                errorOccured = true;
-            }
-
-            // エラーが発生しないこと
-            Assert.IsFalse(errorOccured);
-
-            // 元の値と一致すること
-            Assert.AreEqual(castValue, value);
+            constructorTestHelper.ConstructorSuccess(
+                factory: () => new CharaMoveCommandValue(value),
+                instanceVerifier: new ValueVerifier<CharaMoveCommandValue>(instance =>
+                    {
+                        // インスタンスが意図したとおり作成されること
+                        Assert.AreEqual(instance.RawValue, value);
+                    }
+                )
+            );
         }
 
-        private static readonly object[] EqualTestCaseSource =
+        /// <summary>
+        ///     引数に許容範囲外の値を指定した場合、
+        ///     ArgumentOutOfRangeException が発生すること。
+        /// </summary>
+        [TestCase(-2000000001)]
+        [TestCase(2000000001)]
+        public static void ConstructorIntTest_Failure_OutOfRange(int value)
         {
-            new object[] { 10, 10, true },
-            new object[] { 10, 11, false }
-        };
-
-        [TestCaseSource(nameof(EqualTestCaseSource))]
-        public static void OperatorEqualTest(int left, int right, bool isEqual)
-        {
-            var leftIndex = (CharaMoveCommandValue)left;
-            var rightIndex = (CharaMoveCommandValue)right;
-            Assert.AreEqual(leftIndex == rightIndex, isEqual);
+            constructorTestHelper.ConstructorFailure(
+                factory: () => new CharaMoveCommandValue(value),
+                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentOutOfRangeException))
+            );
         }
 
-        [TestCaseSource(nameof(EqualTestCaseSource))]
-        public static void OperatorNotEqualTest(int left, int right, bool isEqual)
+        #endregion
+
+        #region Cast
+
+        #region From
+
+        /// <summary>
+        ///     int から CharaMoveCommandValue に暗黙的型変換できること。
+        /// </summary>
+        [TestCase(-2000000000)]
+        [TestCase(2000000000)]
+        public static void CastIntToCharaMoveCommandValueTest_Success(int value)
         {
-            var leftIndex = (CharaMoveCommandValue)left;
-            var rightIndex = (CharaMoveCommandValue)right;
-            Assert.AreEqual(leftIndex != rightIndex, !isEqual);
+            staticFunctionTestHelper.StaticFuncSuccess(
+                execFunc: () => value,
+                resultValueVerifier: new ValueVerifier<CharaMoveCommandValue>(actual =>
+                    {
+                        Assert.AreEqual(actual.RawValue, value);
+                    }
+                )
+            );
         }
 
-        [TestCaseSource(nameof(EqualTestCaseSource))]
-        public static void OperatorEqualsTest(int left, int right, bool isEqual)
+        /// <summary>
+        ///     許容範囲外の値から CharaMoveCommandValue に暗黙的型変換した場合、
+        ///     ArgumentOutOfRangeException が発生すること。
+        /// </summary>
+        [TestCase(-2000000001)]
+        [TestCase(2000000001)]
+        public static void CastIntToCharaMoveCommandValueTest_Failure_OutOfRange(int value)
         {
-            var leftIndex = (CharaMoveCommandValue)left;
-            var rightIndex = (CharaMoveCommandValue)right;
-            Assert.AreEqual(leftIndex.Equals(rightIndex), isEqual);
+            staticFunctionTestHelper.StaticFuncFailure<CharaMoveCommandValue>(
+                execFunc: () => value,
+                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentOutOfRangeException))
+            );
         }
+
+        #endregion
+
+        #region To
+
+        /// <summary>
+        ///     CharaMoveCommandValue から int に暗黙的型変換できること。
+        /// </summary>
+        [TestCase(-2000000000)]
+        [TestCase(2000000000)]
+        public static void CastCharaMoveCommandValueToIntTest_Success(int value)
+        {
+            staticFunctionTestHelper.StaticFuncSuccess(
+                execFunc: () => new CharaMoveCommandValue(value),
+                resultValueVerifier: ValueVerifier<int>.AreEquals(value)
+            );
+        }
+
+        #endregion
+
+        #endregion
+
+        #region Operation
+
+        #region Equal / Equals(Method)
+
+        /// <summary>
+        ///     等価比較演算 == が意図した値を返すこと。
+        /// </summary>
+        [TestCase(-2000000000, -2000000000, true)]
+        [TestCase(-2000000000, 2000000000, false)]
+        public static void OperatorEqualTest(int left, int right, bool expected)
+        {
+            var leftValue = (CharaMoveCommandValue)left;
+            var rightValue = (CharaMoveCommandValue)right;
+
+            staticFunctionTestHelper.StaticFuncSuccess(
+                execFunc: () => leftValue == rightValue,
+                resultValueVerifier: ValueVerifier.AreEquals(expected)
+            );
+        }
+
+        /// <summary>
+        ///     等価比較演算 != が意図した値を返すこと。
+        /// </summary>
+        [TestCase(-2000000000, -2000000000, false)]
+        [TestCase(-2000000000, 2000000000, true)]
+        public static void OperatorNotEqualTest(int left, int right, bool expected)
+        {
+            var leftValue = (CharaMoveCommandValue)left;
+            var rightValue = (CharaMoveCommandValue)right;
+
+            staticFunctionTestHelper.StaticFuncSuccess(
+                execFunc: () => leftValue != rightValue,
+                resultValueVerifier: ValueVerifier.AreEquals(expected)
+            );
+        }
+
+        /// <summary>
+        ///     Equals メソッドが意図した値を返すこと。
+        /// </summary>
+        [TestCase(-2000000000, -2000000000, true)]
+        [TestCase(-2000000000, 2000000000, false)]
+        public static void OperatorEqualsTest(int left, int right, bool expected)
+        {
+            var leftValue = (CharaMoveCommandValue)left;
+            var rightValue = (CharaMoveCommandValue)right;
+
+            pureFunctionTestHelper.PureFuncSuccess(
+                instance: leftValue,
+                execFunc: target => target.Equals(rightValue),
+                resultValueVerifier: ValueVerifier.AreEquals(expected)
+            );
+        }
+
+        #endregion
+
+        #endregion
     }
 }

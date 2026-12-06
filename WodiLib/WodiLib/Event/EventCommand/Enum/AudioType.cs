@@ -6,15 +6,19 @@
 // see LICENSE file
 // ========================================
 
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     音声タイプ
     /// </summary>
-    public class AudioType : TypeSafeEnum<AudioType>
+    [TypeSafeEnumJsonConvert]
+    public partial class AudioType : TypeSafeEnum<AudioType>
     {
         /// <summary>BGM</summary>
         public static readonly AudioType Bgm;
@@ -25,35 +29,41 @@ namespace WodiLib.Event.EventCommand
         /// <summary>BGM</summary>
         public static readonly AudioType Se;
 
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<AudioType> AllItems => EnumItems.AllEnums;
+
         /// <summary>値</summary>
         public byte Code { get; }
-
-        /// <summary>イベントコマンド文字列</summary>
-        internal string EventCommandSentence { get; }
-
-        /// <summary>イベントコマンド・時間文字列</summary>
-        internal string EventCommandTimeSentence { get; }
 
         /// <summary>ループフラグ</summary>
         internal bool IsLoop { get; }
 
         static AudioType()
         {
-            Bgm = new AudioType(nameof(Bgm), 0x00,
-                "BGM", "処理時間", true);
-            Bgs = new AudioType(nameof(Bgs), 0x10,
-                "BGS", "処理時間", true);
-            Se = new AudioType(nameof(Se), 0x20,
-                "SE", "遅延", false);
+            Bgm = new AudioType(
+                nameof(Bgm),
+                0x00,
+                true
+            );
+            Bgs = new AudioType(
+                nameof(Bgs),
+                0x10,
+                true
+            );
+            Se = new AudioType(
+                nameof(Se),
+                0x20,
+                false
+            );
         }
 
-        private AudioType(string id, byte code,
-            string eventCommandSentence, string eventCommandTimeSentence,
-            bool isLoop) : base(id)
+        private AudioType(
+            string id,
+            byte code,
+            bool isLoop
+        ) : base(id)
         {
             Code = code;
-            EventCommandSentence = eventCommandSentence;
-            EventCommandTimeSentence = eventCommandTimeSentence;
             IsLoop = isLoop;
         }
 
@@ -62,9 +72,23 @@ namespace WodiLib.Event.EventCommand
         /// </summary>
         /// <param name="code">バイト値</param>
         /// <returns>インスタンス</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="code"/> が <see cref="AudioType"/> の値として不適切な場合。
+        /// </exception>
         public static AudioType FromByte(byte code)
         {
-            return AllItems.First(x => x.Code == code);
+            try
+            {
+                return AllItems.First(x => x.Code == code);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(AudioType), "バイト値")
+                );
+            }
         }
     }
 }

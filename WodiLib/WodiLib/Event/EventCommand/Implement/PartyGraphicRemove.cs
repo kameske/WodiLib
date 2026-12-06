@@ -7,100 +7,171 @@
 // ========================================
 
 using System;
-using System.ComponentModel;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・パーティ画像（削除）
-    /// </summary>
-    [Serializable]
-    public class PartyGraphicRemove : PartyGraphicBase
+    [Model(Description = "イベントコマンド・パーティ画像（削除）")]
+    public partial class PartyGraphicRemove
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Properties
 
-        private const string EventCommandSentenceFormat
-            = "{0}人目をPTから削除";
+        #region public
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => NumberVariableCount;
 
-        /// <inheritdoc />
-        public override byte NumberVariableCount => 0x03;
-
-        /// <inheritdoc />
-        public override byte StringVariableCount => 0x00;
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        private int memberId;
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => StringVariableCount;
 
         /// <summary>X人目</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "1")]
         public int MemberId
         {
-            get => memberId;
-            set
-            {
-                memberId = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => PartyGraphicImpl.TargetIndex;
+            set => PartyGraphicImpl.TargetIndex = value;
         }
 
-        /// <summary>処理内容</summary>
-        protected override byte ExecCode
-        {
-            get => EventCommandConstant.PartyGraphic.ExecCode.Remove;
-            set { }
-        }
+        /// <inheritdoc cref="PartyGraphicInternal.IsTargetingValue"/>
+        [ImmutableProperty]
+        [Pure]
+        public bool IsTargetingValue => PartyGraphicImpl.IsTargetingValue;
 
-        /// <summary>処理対象数値変数指定フラグ（対象文字列指定のときfalse）</summary>
-        public override bool IsTargetingValue
-        {
-            get => false;
-            set { }
-        }
+        #endregion
 
-        /// <summary>操作対象序列</summary>
-        protected override int TargetIndex
-        {
-            get => MemberId;
-            set => MemberId = value;
-        }
-
-        /// <summary>対象指定変数または対象ファイル名</summary>
-        protected override IntOrStr Target
-        {
-            get => 0;
-            set { }
-        }
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Constructors
+
+        #region Required
 
         /// <summary>
-        /// イベントコマンド文字列の処理内容部分を生成する。
+        ///     コンストラクタ
         /// </summary>
-        /// <param name="resolver">名前解決クラスインスタンス</param>
-        /// <param name="type">イベント種別</param>
-        /// <param name="desc">付加情報</param>
-        /// <returns>イベントコマンド文字列の処理内容部分</returns>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandExecSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public PartyGraphicRemove(IPartyGraphicRemoveSettings settings)
         {
-            var memberStr = resolver.GetNumericVariableAddressStringIfVariableAddress(MemberId, type, desc);
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
 
-            return string.Format(EventCommandSentenceFormat, memberStr);
+            PartyGraphicImpl = new PartyGraphicInternal(
+                settings.EventCommandCode,
+                isTargetingValue: false,
+                targetIndex: settings.MemberId,
+                target: 0,
+                execCodeGetter: () => EventCommandConstant.PartyGraphic.ExecCode.Remove,
+                execCodeSetter: _ => { },
+                numberVariableCountGetter: () => NumberVariableCount,
+                stringVariableCountGetter: () => 0x00
+            );
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => 0x03,
+                stringVariableCountGetter: () => 0x00,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
         }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(
+                PartyGraphicImpl,
+                (_, propertyName) =>
+                {
+                    return propertyName switch
+                    {
+                        nameof(PartyGraphicInternal.TargetIndex) => new[] { nameof(MemberId) },
+                        nameof(PartyGraphicInternal.IsTargetingValue) => new[] { nameof(IsTargetingValue) },
+                        _ => Array.Empty<string>(),
+                    };
+                }
+            );
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public PartyGraphicRemove() : this(new PartyGraphicRemoveSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
+        {
+        }
+
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(IPartyGraphicRemoveSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && MemberId == other.MemberId
+                ;
+        }
+
+        #endregion
+
+        #endregion
     }
 }

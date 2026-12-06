@@ -7,94 +7,71 @@
 // ========================================
 
 using System;
-using System.ComponentModel;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
+using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・文字列操作（キーボード入力）
-    /// </summary>
-    [Serializable]
-    public class SetStringKeyboardInput : SetStringBase
+    [Model(Description = "イベントコマンド・文字列操作（キーボード入力）")]
+    public partial class SetStringKeyboardInput
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Constants
 
-        private const string EventCommandSentenceFormat = "ｷｰﾎﾞｰﾄﾞ入力 {0}文字 {1} {2}";
+        private const byte FlgCancel = 0x10;
+        private const byte FlgReplaceLeftSide = 0x20;
 
-        private const string EventCommandSentenceCanCancel = "[ｷｬﾝｾﾙ可]";
-        private const string EventCommandSentenceNotCanCancel = "";
-        private const string EventCommandSentenceReplace = "[書き換え]";
-        private const string EventCommandSentenceNotReplace = "";
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
-        public override byte NumberVariableCount => 0x04;
+        #region Properties
 
-        /// <inheritdoc />
-        public override byte StringVariableCount => 0x00;
+        #region public
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => NumberVariableCount;
 
-        private int length;
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => StringVariableCount;
 
         /// <summary>文字数</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
         public int Length
         {
-            get => length;
-            set
-            {
-                length = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => length;
+            set => SetField(ref length, value);
         }
-
-        private bool canCancel;
 
         /// <summary>キャンセル有り</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
         public bool CanCancel
         {
-            get => canCancel;
-            set
-            {
-                canCancel = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => canCancel;
+            set => SetField(ref canCancel, value);
         }
-
-        private bool isReplaceLeftSide;
 
         /// <summary>左辺を置換</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
         public bool IsReplaceLeftSide
         {
-            get => isReplaceLeftSide;
-            set
-            {
-                isReplaceLeftSide = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => isReplaceLeftSide;
+            set => SetField(ref isReplaceLeftSide, value);
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Abstract Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #endregion
 
-        /// <inheritdoc />
-        /// <summary>右辺設定コード値</summary>
-        protected override byte RightSidePropertyCode
-            => EventCommandConstant.SetString.RightSidePropertyCode.KeyboardInput;
+        #region private
 
-        /// <inheritdoc />
         /// <summary>右辺特殊設定コード値</summary>
-        protected override byte RightSideSpecialSettingsCode
+        private byte RightSideSpecialSettingsCode
         {
             get
             {
@@ -110,53 +87,156 @@ namespace WodiLib.Event.EventCommand
             }
         }
 
-        /// <inheritdoc />
-        /// <summary>右辺オプション</summary>
-        protected override int RightSideOption
-        {
-            get => Length;
-            set => Length = value;
-        }
+        #endregion
 
-        /// <inheritdoc />
-        /// <summary>右辺文字列</summary>
-        protected override string RightSideString
-        {
-            get => "";
-            set { }
-        }
-
-        /// <inheritdoc />
-        /// <summary>右辺置換文字列</summary>
-        protected override string RightSideReplaceString
-        {
-            get => "";
-            set { }
-        }
-
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandRightSideSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
-        {
-            var lengthStr = resolver.GetVariableAddressStringIfVariableAddress(Length, type, desc);
-            var canCancelStr = CanCancel
-                ? EventCommandSentenceCanCancel
-                : EventCommandSentenceNotCanCancel;
-            var replaceStr = IsReplaceLeftSide
-                ? EventCommandSentenceReplace
-                : EventCommandSentenceNotReplace;
-
-            return string.Format(EventCommandSentenceFormat,
-                lengthStr, canCancelStr, replaceStr);
-        }
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Const
+
+        #region Fields
+
+        private int length;
+        private bool canCancel;
+        private bool isReplaceLeftSide;
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        private const byte FlgCancel = 0x10;
-        private const byte FlgReplaceLeftSide = 0x20;
+        #region Constructors
+
+        #region Required
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public SetStringKeyboardInput(ISetStringKeyboardInputSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.AssignmentOperator is null,
+                nameof(settings),
+                nameof(settings.AssignmentOperator)
+            );
+
+            SetStringImpl = new SetStringInternal(
+                new SetStringInternalSettings
+                {
+                    LeftSide = settings.LeftSide,
+                    IsIndicateNumberVariable = settings.IsIndicateNumberVariable,
+                    AssignmentOperator = settings.AssignmentOperator,
+                    RightSidePropertyCode = EventCommandConstant.SetString.RightSidePropertyCode.KeyboardInput,
+                    RightSideSpecialSettingsCodeGetter = () => RightSideSpecialSettingsCode,
+                    RightSideSpecialSettingsCodeSetter = v => RightSideSpecialSettingsCode = v,
+                    RightSideOptionGetter = () => Length,
+                    RightSideOptionSetter = v => Length = v,
+                    // RightSideStringGetter = () => "",
+                    // RightSideStringSetter = _ => { },
+                    // RightSideReplaceStringGetter = () => "",
+                    // RightSideReplaceStringSetter = _ => { },
+                    NumberVariableCountGetter = () => 0x04,
+                    StringVariableCountGetter = () => 0x00,
+                }
+            );
+
+            impl = new EventCommandInternal(
+                commandCode: SetStringImpl.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => SetStringImpl.NumberVariableCount,
+                stringVariableCountGetter: () => SetStringImpl.StringVariableCount,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            length = settings.Length;
+            canCancel = settings.CanCancel;
+            isReplaceLeftSide = settings.IsReplaceLeftSide;
+
+            PropagatePropertyChangeEvent();
+        }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(SetStringImpl);
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public SetStringKeyboardInput() : this(new SetStringKeyboardInputSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
+        {
+        }
+
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(ISetStringKeyboardInputSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && Length == other.Length
+                   && CanCancel == other.CanCancel
+                   && IsReplaceLeftSide == other.IsReplaceLeftSide
+                   && LeftSide == other.LeftSide
+                   && IsIndicateNumberVariable == other.IsIndicateNumberVariable
+                   && AssignmentOperator == other.AssignmentOperator
+                ;
+        }
+
+        #endregion
+
+        #endregion
     }
 }

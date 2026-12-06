@@ -8,52 +8,199 @@
 
 using System;
 using System.ComponentModel;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・マップチップ上書き
-    /// </summary>
-    [Serializable]
-    public class OverwriteMapChips : EventCommandBase
+    [Model(Description = "イベントコマンド・マップチップ上書き")]
+    public partial class OverwriteMapChips
     {
+        #region Properties
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => NumberVariableCount;
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => StringVariableCount;
+
+        /// <summary>レイヤー</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "1")]
+        public int Layer
+        {
+            [Pure] get => layer;
+            set => SetField(ref layer, value);
+        }
+
+        /// <summary>X座標</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int PositionX
+        {
+            [Pure] get => positionX;
+            set => SetField(ref positionX, value);
+        }
+
+        /// <summary>Y座標</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int PositionY
+        {
+            [Pure] get => positionY;
+            set => SetField(ref positionY, value);
+        }
+
+        /// <summary>チップID</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int ChipId
+        {
+            [Pure] get => chipId;
+            set => SetField(ref chipId, value);
+        }
+
+        /// <summary>横幅</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int RangeWidth
+        {
+            [Pure] get => rangeWidth;
+            set => SetField(ref rangeWidth, value);
+        }
+
+        /// <summary>縦幅</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int RangeHeight
+        {
+            [Pure] get => rangeHeight;
+            set => SetField(ref rangeHeight, value);
+        }
+
+        #endregion
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
+
+        #region Fields
+
+        private int layer;
+        private int positionX;
+        private int positionY;
+        private int chipId;
+        private int rangeWidth;
+        private int rangeHeight;
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        private const string EventCommandSentenceFormat
-            = "■ﾏｯﾌﾟﾁｯﾌﾟ上書き： [ ﾚｲﾔｰ {0} / X {1} / Y {2} ] から[ 横{3} / 縦{4} ] をﾁｯﾌﾟ[ {5} ]で上書き";
+        #region Constructors
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Required
 
-        /// <inheritdoc />
-        public override EventCommandCode EventCommandCode => EventCommandCode.OverwriteMapChips;
-
-        /// <inheritdoc />
-        public override byte NumberVariableCount => 0x07;
-
-        /// <inheritdoc />
-        public override byte StringVariableCount => 0x00;
-
-        /// <inheritdoc />
-        protected override EventCommandColorSet EventCommandColorSet
-            => EventCommandColorSet.YellowGreen;
-
-        /// <inheritdoc />
         /// <summary>
-        /// インデックスを指定して数値変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public OverwriteMapChips(IOverwriteMapChipsSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+
+            layer = settings.Layer;
+            positionX = settings.PositionX;
+            positionY = settings.PositionY;
+            chipId = settings.ChipId;
+            rangeWidth = settings.RangeWidth;
+            rangeHeight = settings.RangeHeight;
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => 0x07,
+                stringVariableCountGetter: () => 0x00,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
+        }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public OverwriteMapChips() : this(new OverwriteMapChipsSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <summary>
+        ///     インデックスを指定して数値変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
         /// </summary>
         /// <param name="index">[Range(0, 6)] インデックス</param>
         /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override int GetSafetyNumberVariable(int index)
+        [ImmutableMethod]
+        [Pure]
+        public int GetSafetyNumberVariable(int index)
         {
             switch (index)
             {
@@ -80,19 +227,36 @@ namespace WodiLib.Event.EventCommand
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 0, 6, index));
+                        ErrorMessage.OutOfRange(nameof(index), 0, 6, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
         /// <summary>
-        /// 数値変数を設定する。
+        ///     インデックスを指定して文字列変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        /// </summary>
+        /// <param name="index">[Range(-, -)] インデックス</param>
+        /// <returns>インデックスに対応した値</returns>
+        /// <exception cref="ArgumentOutOfRangeException">常に。</exception>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        [ImmutableMethod]
+        [Pure]
+        public string GetSafetyStringVariable(int index)
+        {
+            throw new ArgumentOutOfRangeException();
+        }
+
+        /// <summary>
+        ///     数値変数を設定する。
         /// </summary>
         /// <param name="index">[Range(1, 6)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override void SetSafetyNumberVariable(int index, int value)
+        public void SetSafetyNumberVariable(int index, int value)
         {
             switch (index)
             {
@@ -122,134 +286,50 @@ namespace WodiLib.Event.EventCommand
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 1, 6, index));
+                        ErrorMessage.OutOfRange(nameof(index), 1, 6, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
         /// <summary>
-        /// インデックスを指定して文字列変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     文字列変数を設定する。
         /// </summary>
-        /// <param name="index">[Range(0, -)] インデックス</param>
-        /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">常に</exception>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public override string GetSafetyStringVariable(int index)
-        {
-            throw new ArgumentOutOfRangeException();
-        }
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 文字列変数を設定する。
-        /// </summary>
-        /// <param name="index">[Range(0, -)] インデックス</param>
+        /// <param name="index">[Range(-, -)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">常に</exception>
+        /// <exception cref="ArgumentOutOfRangeException">常に。</exception>
         [EditorBrowsable(EditorBrowsableState.Never)]
-        public override void SetSafetyStringVariable(int index, string value)
+        public void SetSafetyStringVariable(int index, string value)
         {
             throw new ArgumentOutOfRangeException();
         }
 
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandMainSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
         {
-            var layerName = resolver.GetNumericVariableAddressStringIfVariableAddress(Layer, type, desc);
-            var xName = resolver.GetNumericVariableAddressStringIfVariableAddress(PositionX, type, desc);
-            var yName = resolver.GetNumericVariableAddressStringIfVariableAddress(PositionY, type, desc);
-            var widthName = resolver.GetNumericVariableAddressStringIfVariableAddress(RangeWidth, type, desc);
-            var heightName = resolver.GetNumericVariableAddressStringIfVariableAddress(RangeHeight, type, desc);
-            var chipName = resolver.GetNumericVariableAddressStringIfVariableAddress(ChipId, type, desc);
-
-            return string.Format(EventCommandSentenceFormat,
-                layerName, xName, yName, widthName, heightName, chipName);
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        private int layer;
-
-        /// <summary>レイヤー</summary>
-        public int Layer
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(IOverwriteMapChipsSettings? other)
         {
-            get => layer;
-            set
-            {
-                layer = value;
-                NotifyPropertyChanged();
-            }
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && Layer == other.Layer
+                   && PositionX == other.PositionX
+                   && PositionY == other.PositionY
+                   && ChipId == other.ChipId
+                   && RangeWidth == other.RangeWidth
+                   && RangeHeight == other.RangeHeight
+                ;
         }
 
-        private int positionX;
+        #endregion
 
-        /// <summary>X座標</summary>
-        public int PositionX
-        {
-            get => positionX;
-            set
-            {
-                positionX = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private int positionY;
-
-        /// <summary>Y座標</summary>
-        public int PositionY
-        {
-            get => positionY;
-            set
-            {
-                positionY = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private int chipId;
-
-        /// <summary>チップID</summary>
-        public int ChipId
-        {
-            get => chipId;
-            set
-            {
-                chipId = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private int rangeWidth;
-
-        /// <summary>横幅</summary>
-        public int RangeWidth
-        {
-            get => rangeWidth;
-            set
-            {
-                rangeWidth = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private int rangeHeight;
-
-        /// <summary>縦幅</summary>
-        public int RangeHeight
-        {
-            get => rangeHeight;
-            set
-            {
-                rangeHeight = value;
-                NotifyPropertyChanged();
-            }
-        }
+        #endregion
     }
 }

@@ -7,108 +7,250 @@
 // ========================================
 
 using System;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
+using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・ピクチャ（表示） ファイル読み込み（文字列変数でファイル指定）
-    /// </summary>
-    [Serializable]
-    public class PictureShowLoadFileVariable : PictureShowBase
+    [Model(Description = "イベントコマンド・ピクチャ（表示） ファイル読み込み（文字列変数でファイル指定）")]
+    public partial class PictureShowLoadFileVariable
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Properties
 
-        private const string EventCommandSentenceFormat = "ﾌｧｲﾙ({0})";
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region public
 
         /// <summary>読み込みファイル指定文字列変数</summary>
-        public int LoadFireStringVar
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "3000000")]
+        public int LoadFileStringVar
         {
-            get => _LoadFireStringVar;
-            set
-            {
-                _LoadFireStringVar = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => loadFileStringVar;
+            set => SetField(ref loadFileStringVar, value);
         }
 
-        /// <inheritdoc />
-        /// <summary>読み込みファイル指定文字列変数</summary>
-        protected override int _LoadFireStringVar { get; set; }
-
         /// <summary>分割数横</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "1")]
         public int DivisionWidth
         {
-            get => _DivisionWidth;
-            set
-            {
-                _DivisionWidth = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => PictureDrawImpl.DivisionWidth;
+            set => PictureDrawImpl.DivisionWidth = value;
         }
 
-        /// <inheritdoc />
-        /// <summary>分割数横</summary>
-        protected override int _DivisionWidth { get; set; }
-
         /// <summary>分割数縦</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "1")]
         public int DivisionHeight
         {
-            get => _DivisionHeight;
-            set
-            {
-                _DivisionHeight = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => PictureDrawImpl.DivisionHeight;
+            set => PictureDrawImpl.DivisionHeight = value;
         }
 
-        /// <inheritdoc />
-        /// <summary>分割数縦</summary>
-        protected override int _DivisionHeight { get; set; }
+        #endregion
 
-        /// <inheritdoc />
-        /// <summary>読み込みファイル名または表示文字列</summary>
-        protected override string LoadFileNameOrDrawString
-        {
-            get => "";
-            set { }
-        }
-
-        /// <inheritdoc />
-        /// <summary>表示タイプコード</summary>
-        protected override byte DisplayTypeCode
-        {
-            get => EventCommandConstant.PictureShow.ShowTypeCode.LoadFileVariable;
-            set { }
-        }
-
-        /// <inheritdoc />
-        /// <summary>文字列使用フラグ</summary>
-        protected override bool IsUseString => false;
-
-        /// <inheritdoc />
-        /// <summary>文字列変数指定フラグフラグ</summary>
-        protected override bool IsLoadForVariableAddress => true;
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Method
+
+        #region Fields
+
+        /// <summary>読み込みファイル指定文字列変数</summary>
+        private int loadFileStringVar;
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
-        protected override string MakeEventCommandDrawItemSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+        #region Constructors
+
+        #region Required
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public PictureShowLoadFileVariable(IPictureShowLoadFileVariableSettings settings)
         {
-            var loadFileStr = resolver.GetVariableAddressStringIfVariableAddress(
-                LoadFireStringVar, type, desc);
-            return string.Format(EventCommandSentenceFormat, loadFileStr);
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Position is null,
+                nameof(settings),
+                nameof(settings.Position)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ZoomScale is null,
+                nameof(settings),
+                nameof(settings.ZoomScale)
+            );
+
+            loadFileStringVar = settings.LoadFileStringVar;
+
+            PictureShowImpl = new PictureShowInternal(
+                new PictureShowInternalSettings
+                {
+                    EventCommandCode = settings.EventCommandCode,
+                    ExecCode = EventCommandConstant.PictureShow.ExecCode.Show,
+                    DisplayTypeCode = EventCommandConstant.PictureShow.ShowTypeCode.LoadFileVariable,
+                    PictureNumberStart = settings.PictureNumberStart,
+                    IsMultiTarget = settings.IsMultiTarget,
+                    PictureNumberEnd = settings.PictureNumberEnd,
+                    Position = settings.Position,
+                    IsRelativeCoordinate = settings.IsRelativeCoordinate,
+                    Pattern = new PictureDrawCanSameInt(1)
+                    {
+                        Value = settings.Pattern,
+                        IsSame = settings.IsSamePattern,
+                    },
+                    Opacity = new PictureDrawCanSameInt(255)
+                    {
+                        Value = settings.Opacity,
+                        IsSame = settings.IsSameOpacity,
+                    },
+                    PrintType = settings.PrintType,
+                    IsSamePrintType = settings.IsSamePrintType,
+                    ProcessTime = settings.ProcessTime,
+                    Delay = settings.Delay,
+                    Angle = new PictureDrawCanSameInt(0)
+                    {
+                        Value = settings.Angle,
+                        IsSame = settings.IsSameAngle,
+                    },
+                    ZoomScale = settings.ZoomScale,
+                    Color = new ColorSettings
+                    {
+                        R = settings.ColorR,
+                        G = settings.ColorG,
+                        B = settings.ColorB,
+                    },
+                    IsSameColor = settings.IsSameColor,
+                    DivisionWidth = settings.DivisionWidth,
+                    DivisionHeight = settings.DivisionHeight,
+                    IsLinkScroll = settings.IsLinkScroll,
+                    IsUseString = false,
+                    IsLoadForVariableAddress = true,
+                    LoadFileNameOrDrawString = "",
+                    LoadFileStringVarGetter = () => LoadFileStringVar,
+                    LoadFileStringVarSetter = v => LoadFileStringVar = v,
+                    AnchorPosition = settings.AnchorPosition,
+                }
+            );
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => PictureDrawImpl.NumberVariableCount,
+                stringVariableCountGetter: () => PictureDrawImpl.StringVariableCount,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable,
+                isNormalNumberArgIndex: PictureDrawImpl.IsNormalNumberArgIndex
+            );
+
+            PropagatePropertyChangeEvent();
         }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(PictureDrawImpl);
+            PropagatePropertyChangeEvent(PictureShowImpl);
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public PictureShowLoadFileVariable() : this(new PictureShowLoadFileVariableSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
+        {
+        }
+
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(IPictureShowLoadFileVariableSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && LoadFileStringVar == other.LoadFileStringVar
+                   && PictureNumberStart == other.PictureNumberStart
+                   && IsMultiTarget == other.IsMultiTarget
+                   && PictureNumberEnd == other.PictureNumberEnd
+                   && IsLinkScroll == other.IsLinkScroll
+                   // 自由変形の場合、表示位置は書き出さないため比較しない
+                   && (!Position.IsNormalPosition || AnchorPosition == other.AnchorPosition)
+                   && Position.ItemEquals(other.Position)
+                   && IsRelativeCoordinate == other.IsRelativeCoordinate
+                   && Pattern == other.Pattern
+                   && IsSamePattern == other.IsSamePattern
+                   && Opacity == other.Opacity
+                   && IsSameOpacity == other.IsSameOpacity
+                   && PrintType == other.PrintType
+                   && IsSamePrintType == other.IsSamePrintType
+                   && ProcessTime == other.ProcessTime
+                   && Delay == other.Delay
+                   && Angle == other.Angle
+                   && IsSameAngle == other.IsSameAngle
+                   && ZoomScale.ItemEquals(other.ZoomScale)
+                   && ColorR == other.ColorR
+                   && ColorG == other.ColorG
+                   && ColorB == other.ColorB
+                   && IsSameColor == other.IsSameColor
+                   && DivisionWidth == other.DivisionWidth
+                   && DivisionHeight == other.DivisionHeight
+                ;
+        }
+
+        #endregion
+
+        #endregion
     }
 }

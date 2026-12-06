@@ -8,14 +8,14 @@
 
 using System;
 using System.Collections.Generic;
-using WodiLib.Event.CharaMoveCommand;
+using WodiLib.Event;
 using WodiLib.Sys;
 using WodiLib.Sys.Cmn;
 
 namespace WodiLib.IO
 {
     /// <summary>
-    /// キャラ動作指定コマンドリスト読み込みクラス
+    ///     キャラ動作指定コマンドリスト読み込みクラス
     /// </summary>
     internal class CharaMoveCommandListReader
     {
@@ -29,7 +29,7 @@ namespace WodiLib.IO
         private WodiLibLogger WodiLibLogger { get; } = WodiLibLogger.GetInstance();
 
         /// <summary>
-        /// コンストラクタ
+        ///     コンストラクタ
         /// </summary>
         /// <param name="status">読み込み経過状態</param>
         /// <param name="length">動作指定コマンド数</param>
@@ -40,14 +40,18 @@ namespace WodiLib.IO
         }
 
         /// <summary>
-        /// 動作指定コマンドリストを読み込み、返す。
+        ///     動作指定コマンドリストを読み込み、返す。
         /// </summary>
         /// <returns>イベントコマンドリスト</returns>
         /// <exception cref="InvalidOperationException">ファイル仕様が異なる場合</exception>
         public List<ICharaMoveCommand> Read()
         {
-            WodiLibLogger.Debug(FileIOMessage.StartCommonRead(typeof(EventCommandListReader),
-                "イベントコマンドリスト"));
+            WodiLibLogger.Debug(
+                FileIOMessage.StartCommonRead(
+                    typeof(EventCommandListReader),
+                    "イベントコマンドリスト"
+                )
+            );
 
             var charaMoveCommandList = new List<ICharaMoveCommand>();
             for (var i = 0; i < Length; i++)
@@ -55,14 +59,18 @@ namespace WodiLib.IO
                 ReadCharaMoveCommand(Status, charaMoveCommandList);
             }
 
-            WodiLibLogger.Debug(FileIOMessage.EndCommonRead(typeof(EventCommandListReader),
-                "イベントコマンドリスト"));
+            WodiLibLogger.Debug(
+                FileIOMessage.EndCommonRead(
+                    typeof(EventCommandListReader),
+                    "イベントコマンドリスト"
+                )
+            );
 
             return charaMoveCommandList;
         }
 
         /// <summary>
-        /// 動作指定コマンド
+        ///     動作指定コマンド
         /// </summary>
         /// <param name="status">読み込み経過状態</param>
         /// <param name="commandList">データ格納先</param>
@@ -74,27 +82,38 @@ namespace WodiLib.IO
             CharaMoveCommandCode commandCode;
             try
             {
-                commandCode = CharaMoveCommandCode.FromByte(charaMoveCode);
+                commandCode = CharaMoveCommandCode.FromCode(charaMoveCode);
             }
-            catch
+            catch (Exception e)
             {
                 throw new InvalidOperationException(
-                    $"存在しない動作指定コマンドコードが読み込まれました。" +
-                    $"（コマンドコード値：{charaMoveCode}, offset：{status.Offset}");
+                    e.Message + $"(offset: {status.Offset})",
+                    e
+                );
             }
 
-            var charaMoveCommand = CharaMoveCommandFactory.CreateRaw(commandCode);
+            var charaMoveCommand = CharaMoveCommandFactory.Create(commandCode);
             status.IncreaseByteOffset();
 
-            WodiLibLogger.Debug(FileIOMessage.SuccessRead(typeof(EventCommandListReader),
-                "動作指定コード", charaMoveCode));
+            WodiLibLogger.Debug(
+                FileIOMessage.SuccessRead(
+                    typeof(EventCommandListReader),
+                    "動作指定コード",
+                    charaMoveCode
+                )
+            );
 
             // 変数の数
             var varLength = status.ReadByte();
             status.IncreaseByteOffset();
 
-            WodiLibLogger.Debug(FileIOMessage.SuccessRead(typeof(EventCommandListReader),
-                "変数の数", charaMoveCode));
+            WodiLibLogger.Debug(
+                FileIOMessage.SuccessRead(
+                    typeof(EventCommandListReader),
+                    "変数の数",
+                    charaMoveCode
+                )
+            );
 
             // 変数
             for (var i = 0; i < varLength; i++)
@@ -103,24 +122,34 @@ namespace WodiLib.IO
                 charaMoveCommand.SetNumberValue(i, value);
                 status.IncreaseIntOffset();
 
-                WodiLibLogger.Debug(FileIOMessage.SuccessRead(typeof(EventCommandListReader),
-                    $"変数{i}", value));
+                WodiLibLogger.Debug(
+                    FileIOMessage.SuccessRead(
+                        typeof(EventCommandListReader),
+                        $"変数{i}",
+                        value
+                    )
+                );
             }
 
             // 終端コードチェック
-            foreach (var b in CharaMoveCommandBase.EndBlockCode)
+            foreach (var b in CharaMoveCommandBinarySerializer.EndBlockCode)
             {
                 if (status.ReadByte() != b)
                 {
                     throw new InvalidOperationException(
-                        $"動作指定コマンド末尾の値が異なります。（offset: {status.Offset}）");
+                        $"動作指定コマンド末尾の値が異なります。（offset: {status.Offset}）"
+                    );
                 }
 
                 status.IncreaseByteOffset();
             }
 
-            WodiLibLogger.Debug(FileIOMessage.CheckOk(typeof(EventCommandListReader),
-                $"終端コード"));
+            WodiLibLogger.Debug(
+                FileIOMessage.CheckOk(
+                    typeof(EventCommandListReader),
+                    $"終端コード"
+                )
+            );
 
             // 結果
             commandList.Add(charaMoveCommand);

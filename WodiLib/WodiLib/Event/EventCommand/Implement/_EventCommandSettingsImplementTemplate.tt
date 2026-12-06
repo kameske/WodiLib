@@ -1,0 +1,170 @@
+<#
+    /*
+// ========================================
+// Project Name : WodiLib
+// File Name    : _EventCommandSettingsImplementTemplate.tt
+//
+// MIT License Copyright(c) 2019 kameske
+// see LICENSE file
+// ========================================
+イベントコマンド設定DTOの以下のプロパティを実装するためのテンプレート。
+    - EventCommandCode
+    - RawEventCommandCode
+    - Indent
+*/
+#>
+<#@ template language="C#" #>
+<#
+            var sources = new string[][]
+            {
+                [ "Blank", "Blank" ],
+                [ "BreakChoiceForce", "BreakChoiceForce" ],
+                [ "CallCommonEventById", "CallCommonEventById" ],
+                [ "CallCommonEventByName", "CallCommonEventByName" ],
+                [ "ChangeMapChipConfig", "ChangeMapChipConfig" ],
+                [ "ChangeScreenColor", "ChangeScreenColor" ],
+                [ "CharacterEffect", "Effect" ],
+                [ "CheckPoint", "CheckPoint" ],
+                [ "ChoiceStart", "ChoiceStart" ],
+                [ "ChoiceStartForkingCancel", "ChoiceStartForkingCancel" ],
+                [ "ChoiceStartForkingForceExit", "ChoiceStartForkingEtc" ],
+                [ "ChoiceStartForkingLeftKey", "ChoiceStartForkingEtc" ],
+                [ "ChoiceStartForkingRightKey", "ChoiceStartForkingEtc" ],
+                [ "ClearDebugText", "ClearDebugText" ],
+                [ "Comment", "Comment" ],
+                [ "CommonEventReserve", "CommonEventReserve" ],
+                [ "ConditionElse", "ConditionElse" ],
+                [ "ConditionNumberStart", "ConditionNumberStart" ],
+                [ "ConditionStringStart", "ConditionStringStart" ],
+                [ "CsvIO", "CsvIO" ],
+                [ "DBManagementClearData", "DBManagement" ],
+                [ "DBManagementClearField", "DBManagement" ],
+                [ "DBManagementGetDataId", "DBManagement" ],
+                [ "DBManagementGetDataLength", "DBManagement" ],
+                [ "DBManagementGetDataName", "DBManagement" ],
+                [ "DBManagementGetFieldId", "DBManagement" ],
+                [ "DBManagementGetFieldLength", "DBManagement" ],
+                [ "DBManagementGetFieldName", "DBManagement" ],
+                [ "DBManagementGetTypeId", "DBManagement" ],
+                [ "DBManagementGetTypeName", "DBManagement" ],
+                [ "DBManagementInputNumber", "DBManagement" ],
+                [ "DBManagementInputString", "DBManagement" ],
+                [ "DBManagementOutput", "DBManagement" ],
+                [ "DebugText", "DebugText" ],
+                [ "DeviceInputControl", "DeviceInputControl" ],
+                [ "Download", "Download" ],
+                [ "EraseEvent", "EraseEvent" ],
+                [ "ExecutionTransition", "ExecutionTransition" ],
+                [ "ForceExitEvent", "ForceExitEvent" ],
+                [ "ForkEnd", "ForkEnd" ],
+                [ "ForkStart", "ChoiceStartForkingNumber" ],
+                [ "GameEnd", "GameEnd" ],
+                [ "GoToTitleScreen", "GoToTitleScreen" ],
+                [ "HaltNonPictureUpdate", "HaltNonPictureUpdate" ],
+                [ "JumpToLabel", "JumpToLabel" ],
+                [ "KeyInputAutoBasic", "KeyInputAuto" ],
+                [ "KeyInputAutoKeyboard", "KeyInputAuto" ],
+                [ "KeyInputAutoMouse", "KeyInputAuto" ],
+                [ "KeyInputBasic", "KeyInput"],
+                [ "KeyInputKeyboard", "KeyInput"],
+                [ "KeyInputMouse", "KeyInput"],
+                [ "KeyInputPad", "KeyInput"],
+                [ "Load", "Load" ],
+                [ "LoadSpecificSaveData", "LoadVariable" ],
+                [ "LoopBreak", "LoopBreak" ],
+                [ "LoopContinue", "LoopContinue" ],
+                [ "LoopEnd", "LoopEnd" ],
+                [ "LoopFiniteStart", "LoopFiniteStart" ],
+                [ "LoopInfiniteStart", "LoopInfiniteStart" ],
+                [ "MapEffectShake", "MapEffectShake" ],
+                [ "MapEffectZoom", "Effect" ],
+                [ "Message", "Message" ],
+                [ "MoveDuringEventsOff", "MoveDuringEventsOff" ],
+                [ "MoveDuringEventsOn", "MoveDuringEventsOn" ],
+                [ "MoveRoute", "MoveRoute" ],
+                [ "OverwriteMapChips", "OverwriteMapChips" ],
+                [ "PartyGraphicInsert", "PartyGraphic" ],
+                [ "PartyGraphicRemove", "PartyGraphic" ],
+                [ "PartyGraphicRemoveGraphic", "PartyGraphic" ],
+                [ "PartyGraphicReplace", "PartyGraphic" ],
+                [ "PartyGraphicSpecial", "PartyGraphic" ],
+                [ "PictureDelayReset", "Picture" ],
+                [ "PictureEffect", "Effect" ],
+                [ "PictureErase", "Picture" ],
+                [ "PictureMove", "Picture" ],
+                [ "PictureShowLoadFileDirect", "Picture" ],
+                [ "PictureShowLoadFileVariable", "Picture" ],
+                [ "PictureShowSimpleWindowDirect", "Picture" ],
+                [ "PictureShowSimpleWindowVariable", "Picture" ],
+                [ "PictureShowString", "Picture" ],
+                [ "PreparationTransition", "PreparationTransition" ],
+                [ "ResumeNonPictureUpdate", "ResumeNonPictureUpdate" ],
+                [ "Save", "Save" ],
+                [ "SaveSpecificSaveData", "SaveVariable" ],
+                [ "ScrollScreen", "ScrollScreen" ],
+                [ "SetLabel", "SetLabel" ],
+                [ "SetStringKeyboardInput", "SetString" ],
+                [ "SetStringManual", "SetString" ],
+                [ "SetStringReferVar", "SetString" ],
+                [ "SetStringStringVar", "SetString" ],
+                [ "SetVariable", "SetVariable" ],
+                [ "SetVariableChangeableDB", "SetVariable" ],
+                [ "SetVariablePlusChara", "SetVariablePlus" ],
+                [ "SetVariablePlusEtc", "SetVariablePlus" ],
+                [ "SetVariablePlusPicture", "SetVariablePlus" ],
+                [ "SetVariablePlusPosition", "SetVariablePlus" ],
+                [ "SoundPlayback", "Sound" ],
+                [ "SoundPreload", "Sound" ],
+                [ "SoundReleaseAll", "Sound" ],
+                [ "SoundReleaseManual", "Sound" ],
+                [ "SpecialCheckPoint", "CheckPoint" ],
+                [ "StandardKeyInputControl", "StandardKeyInputControl" ],
+                [ "StopForceMessage", "StopForceMessage" ],
+                [ "SwitchChipSet", "SwitchChipSet" ],
+                [ "SyntheticVoice", "SyntheticVoice" ],
+                [ "TransferDestination", "Transfer" ],
+                [ "TransferSavedPosition", "Transfer" ],
+                [ "TransitionWithOption", "TransitionWithOption" ],
+                [ "Unknown", "Unknown" ],
+                [ "WaitEventCommand", "Wait" ],
+                [ "WaitForMovement", "WaitForMovement" ],
+            };
+#>
+using System.ComponentModel;
+
+namespace WodiLib.Event
+{
+<#
+            foreach (var source in sources)
+            {
+                var className = source[0];
+                var eventCommandCode = source[1];
+#>
+    public partial record <#= className #>Settings
+    {
+        /// <inheritdoc/>
+        public EventCommandCode EventCommandCode => EventCommandCode.<#= eventCommandCode #>;
+
+<#
+                if (eventCommandCode != "Unknown")
+                {
+#>
+        /// <inheritdoc/>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public int RawEventCommandCode => EventCommandCode.Code;
+<#
+                }
+                else
+                {
+#>
+        /// <inheritdoc/>
+        public int RawEventCommandCode { get; set; } = EventCommandCode.Unknown.Code;
+<#
+                }
+#>
+    }
+
+<#
+            }
+#>
+}

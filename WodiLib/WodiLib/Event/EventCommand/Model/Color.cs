@@ -7,104 +7,161 @@
 // ========================================
 
 using System;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <summary>
-    /// 色クラス
-    /// </summary>
-    [Serializable]
-    public class Color : ModelBase<Color>
+    public partial interface IColorSettings
     {
-        private const string EventCommandSentenceFormat = "R[{0}] G[{1}] B[{2}]";
+        /// <summary>
+        ///     RGB いずれかが200超であるかを返す。
+        /// </summary>
+        /// <returns>RGB いずれかが200超の場合 <see langword="true"/></returns>
+        public bool IsAnyOver200();
+    }
 
-        private int r = 100;
+    public partial record ColorSettings
+    {
+        /// <inheritdoc/>
+        public bool IsAnyOver200()
+        {
+            return R > 200 || G > 200 || B > 200;
+        }
+    }
+
+    [Model(Description = "色クラス")]
+    public partial class Color
+    {
+        #region Properties
+
+        #region public
 
         /// <summary>赤（int）</summary>
+        [ImmutableProperty]
+        [SettingsProperty]
         public int R
         {
-            get => r;
-            set
-            {
-                r = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => r;
+            set => SetField(ref r, value);
         }
-
-        private int g = 100;
 
         /// <summary>緑（int）</summary>
+        [ImmutableProperty]
+        [SettingsProperty]
         public int G
         {
-            get => g;
-            set
-            {
-                g = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => g;
+            set => SetField(ref g, value);
         }
 
-        private int b = 100;
-
         /// <summary>青（int）</summary>
+        [ImmutableProperty]
+        [SettingsProperty]
         public int B
         {
-            get => b;
-            set
-            {
-                b = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => b;
+            set => SetField(ref b, value);
         }
 
         /// <summary>赤（byte）</summary>
+        [ImmutableProperty]
         public byte ByteR
         {
-            get => (byte) R;
+            [Pure] get => (byte)R;
             set => R = value;
         }
 
         /// <summary>緑（byte）</summary>
+        [ImmutableProperty]
         public byte ByteG
         {
-            get => (byte) G;
+            [Pure] get => (byte)G;
             set => G = value;
         }
 
         /// <summary>青（byte）</summary>
+        [ImmutableProperty]
         public byte ByteB
         {
-            get => (byte) B;
+            [Pure] get => (byte)B;
             set => B = value;
         }
 
-        /// <summary>
-        /// イベントコマンド文字列を取得する。
-        /// </summary>
-        /// <param name="resolver">名前解決クラスインスタンス</param>
-        /// <param name="type">イベント種別</param>
-        /// <param name="desc">付加情報</param>
-        /// <returns>イベントコマンド文字列</returns>
-        public string GetEventCommandSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
-        {
-            var rStr = resolver.GetNumericVariableAddressStringIfVariableAddress(R, type, desc);
-            var gStr = resolver.GetNumericVariableAddressStringIfVariableAddress(G, type, desc);
-            var bStr = resolver.GetNumericVariableAddressStringIfVariableAddress(B, type, desc);
+        #endregion
 
-            return string.Format(EventCommandSentenceFormat,
-                rStr, gStr, bStr);
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Fields
+
+        private int r = 100;
+        private int g = 100;
+        private int b = 100;
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Constructors
+
+        #region Required
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        public Color(IColorSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+
+            R = settings.R;
+            G = settings.G;
+            B = settings.B;
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public Color() : this(new ColorSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <summary>
+        ///     RGB いずれかが200超であるかを返す。
+        /// </summary>
+        /// <returns>RGB いずれかが200超の場合 <see langword="true"/></returns>
+        [ImmutableMethod]
+        public bool IsAnyOver200()
+        {
+            return R > 200 || G > 200 || B > 200;
         }
 
         /// <summary>
-        /// 値を比較する。
+        ///     値を比較する。
         /// </summary>
         /// <param name="other">比較対象</param>
-        /// <returns>一致する場合、true</returns>
-        public override bool ItemEquals(Color? other)
+        /// <returns>一致する場合、<see langword="true"/></returns>
+        public bool ItemEquals(IColorSettings? other)
         {
             if (ReferenceEquals(null, other)) return false;
             if (ReferenceEquals(this, other)) return true;
@@ -112,5 +169,9 @@ namespace WodiLib.Event.EventCommand
                    && G == other.G
                    && B == other.B;
         }
+
+        #endregion
+
+        #endregion
     }
 }

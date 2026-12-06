@@ -6,7 +6,10 @@
 // see LICENSE file
 // ========================================
 
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
 namespace WodiLib.Event
@@ -14,7 +17,8 @@ namespace WodiLib.Event
     /// <summary>
     ///     アニメ頻度
     /// </summary>
-    public class AnimateSpeed : TypeSafeEnum<AnimateSpeed>
+    [TypeSafeEnumJsonConvert]
+    public partial class AnimateSpeed : TypeSafeEnum<AnimateSpeed>
     {
         /// <summary>0:毎フレーム</summary>
         public static readonly AnimateSpeed Frame;
@@ -36,6 +40,9 @@ namespace WodiLib.Event
 
         /// <summary>6:頻度遅</summary>
         public static readonly AnimateSpeed Longest;
+
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<AnimateSpeed> AllItems => EnumItems.AllEnums;
 
         /// <summary>値</summary>
         public byte Code { get; }
@@ -65,9 +72,23 @@ namespace WodiLib.Event
         /// </summary>
         /// <param name="code">バイト値</param>
         /// <returns>インスタンス</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="code"/> が <see cref="AnimateSpeed"/> の値として不適切な場合。
+        /// </exception>
         public static AnimateSpeed FromByte(byte code)
         {
-            return AllItems.First(x => x.Code == code);
+            try
+            {
+                return AllItems.First(x => x.Code == code);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(AnimateSpeed), "バイト値")
+                );
+            }
         }
     }
 }

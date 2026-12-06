@@ -6,16 +6,20 @@
 // see LICENSE file
 // ========================================
 
-using System.ComponentModel;
+
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     パーティ画像（特殊処理）種類
     /// </summary>
-    public class PartyGraphicSpecialType : TypeSafeEnum<PartyGraphicSpecialType>
+    [TypeSafeEnumJsonConvert]
+    public partial class PartyGraphicSpecialType : TypeSafeEnum<PartyGraphicSpecialType>
     {
         /// <summary>キャラクターを前に詰める</summary>
         public static readonly PartyGraphicSpecialType PushCharactersFront;
@@ -50,54 +54,90 @@ namespace WodiLib.Event.EventCommand
         /// <summary>パーティの隊列を解除する</summary>
         public static readonly PartyGraphicSpecialType TurnPartyFollowingOff;
 
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<PartyGraphicSpecialType> AllItems => EnumItems.AllEnums;
+
         static PartyGraphicSpecialType()
         {
-            PushCharactersFront = new PartyGraphicSpecialType(nameof(PushCharactersFront),
-                0x00, "ｷｬﾗ画像の隊列を前に詰める");
-            EraseAllCharacters = new PartyGraphicSpecialType(nameof(EraseAllCharacters),
-                0x10, "パーティ全員の画像を消去");
-            WrapPartyToHero = new PartyGraphicSpecialType(nameof(WrapPartyToHero),
-                0x20, "仲間全員を主人公の位置にワープ");
-            StartHeroPartySynchro = new PartyGraphicSpecialType(nameof(StartHeroPartySynchro),
-                0x30, "仲間と主人公の動きをシンクロ開始");
-            CancelHeroPartySynchro = new PartyGraphicSpecialType(nameof(CancelHeroPartySynchro),
-                0x40, "仲間と主人公のシンクロ解除");
-            MakePartyTransparent = new PartyGraphicSpecialType(nameof(MakePartyTransparent),
-                0x50, "パーティ全員を透明にする");
-            CancelPartyTransparent = new PartyGraphicSpecialType(nameof(CancelPartyTransparent),
-                0x60, "パーティ全員の透明を解除する");
-            SavePartyMembers = new PartyGraphicSpecialType(nameof(SavePartyMembers),
-                0x70, "パーティ全員の画像を記憶する");
-            LoadPartyMembers = new PartyGraphicSpecialType(nameof(LoadPartyMembers),
-                0x80, "記憶したパーティ全員の画像をロード");
-            TurnPartyFollowingOn = new PartyGraphicSpecialType(nameof(TurnPartyFollowingOn),
-                0x90, "パーティの隊列をオンにする");
-            TurnPartyFollowingOff = new PartyGraphicSpecialType(nameof(TurnPartyFollowingOff),
-                0xA0, "パーティの隊列を解除する");
+            PushCharactersFront = new PartyGraphicSpecialType(
+                nameof(PushCharactersFront),
+                0x00
+            );
+            EraseAllCharacters = new PartyGraphicSpecialType(
+                nameof(EraseAllCharacters),
+                0x10
+            );
+            WrapPartyToHero = new PartyGraphicSpecialType(
+                nameof(WrapPartyToHero),
+                0x20
+            );
+            StartHeroPartySynchro = new PartyGraphicSpecialType(
+                nameof(StartHeroPartySynchro),
+                0x30
+            );
+            CancelHeroPartySynchro = new PartyGraphicSpecialType(
+                nameof(CancelHeroPartySynchro),
+                0x40
+            );
+            MakePartyTransparent = new PartyGraphicSpecialType(
+                nameof(MakePartyTransparent),
+                0x50
+            );
+            CancelPartyTransparent = new PartyGraphicSpecialType(
+                nameof(CancelPartyTransparent),
+                0x60
+            );
+            SavePartyMembers = new PartyGraphicSpecialType(
+                nameof(SavePartyMembers),
+                0x70
+            );
+            LoadPartyMembers = new PartyGraphicSpecialType(
+                nameof(LoadPartyMembers),
+                0x80
+            );
+            TurnPartyFollowingOn = new PartyGraphicSpecialType(
+                nameof(TurnPartyFollowingOn),
+                0x90
+            );
+            TurnPartyFollowingOff = new PartyGraphicSpecialType(
+                nameof(TurnPartyFollowingOff),
+                0xA0
+            );
         }
 
-        private PartyGraphicSpecialType(string id, byte code,
-            string eventCommandSentence) : base(id)
+        private PartyGraphicSpecialType(
+            string id,
+            byte code
+        ) : base(id)
         {
             Code = code;
-            EventCommandSentence = eventCommandSentence;
         }
 
         /// <summary>値</summary>
         public byte Code { get; }
-
-        /// <summary>イベントコマンド文</summary>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        internal string EventCommandSentence { get; }
 
         /// <summary>
         ///     バイト値からインスタンスを取得する。
         /// </summary>
         /// <param name="code">バイト値</param>
         /// <returns>インスタンス</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="code"/> が <see cref="PartyGraphicSpecialType"/> の値として不適切な場合。
+        /// </exception>
         public static PartyGraphicSpecialType FromByte(byte code)
         {
-            return AllItems.First(x => x.Code == code);
+            try
+            {
+                return AllItems.First(x => x.Code == code);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(PartyGraphicSpecialType), "バイト値")
+                );
+            }
         }
     }
 }

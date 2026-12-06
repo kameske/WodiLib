@@ -1,0 +1,103 @@
+<#
+    /*
+// ========================================
+// Project Name : WodiLib
+// File Name    : _CharaMoveCommandImplicitOperatorTemplate.tt
+//
+// MIT License Copyright(c) 2019 kameske
+// see LICENSE file
+// ========================================
+CharaMoveCommand クラスに、各動作指定コマンドクラスとの暗黙的型変換を定義する。
+*/
+#>
+<#@ template language="C#" #>
+<#
+            var classes = new[]
+            {
+                "AddValue",
+                "ApproachEvent",
+                "ApproachPosition",
+                "AssignValue",
+                "ChangeGraphic",
+                "ChangeHeight",
+                "ChangePatternFifth",
+                "ChangePatternFirst",
+                "ChangePatternFourth",
+                "ChangePatternSecond",
+                "ChangePatternThird",
+                "ChangePenetration",
+                "InvalidDrawForefront",
+                "InvalidFixDirection",
+                "InvalidMoveAnimation",
+                "InvalidReadinessAnimation",
+                "InvalidSnake",
+                "Jump",
+                "LookDown",
+                "LookLeft",
+                "LookLeftDown",
+                "LookLeftUp",
+                "LookRight",
+                "LookRightDown",
+                "LookRightUp",
+                "LookUp",
+                "MoveAwayFromHero",
+                "MoveDown",
+                "MoveLeft",
+                "MoveLeftDown",
+                "MoveLeftUp",
+                "MoveRandom",
+                "MoveRight",
+                "MoveRightDown",
+                "MoveRightUp",
+                "MoveTowardHero",
+                "MoveUp",
+                "PlaySE",
+                "SetAnimateSpeed",
+                "SetMoveFrequency",
+                "SetMoveSpeed",
+                "SetStepFull",
+                "SetStepHalf",
+                "StepBackward",
+                "StepForward",
+                "TurnLeft",
+                "TurnLorR",
+                "TurnRandom",
+                "TurnRight",
+                "TurnRound",
+                "TurnTail",
+                "ValidDrawForefront",
+                "ValidFixDirection",
+                "ValidMoveAnimation",
+                "ValidReadinessAnimation",
+                "ValidSnake",
+                "WaitMoveCommand",
+            };
+#>
+using System.Diagnostics.CodeAnalysis;
+
+namespace WodiLib.Event
+{
+    public partial class CharaMoveCommand
+    {
+<#
+            foreach (var className in classes)
+            {
+#>
+        /// <summary>
+        ///     <see cref="<#= className #>"/> からの暗黙的型変換
+        /// </summary>
+        /// <param name="src">変換元</param>
+        /// <returns>変換したインスタンス</returns>
+        [return: NotNullIfNotNull(nameof(src))]
+        public static implicit operator CharaMoveCommand?(
+            <#= className #>? src
+        )
+            => src is null
+                ? null
+                : new CharaMoveCommand((ICharaMoveCommand)src);
+
+<#
+            }
+#>
+    }
+}

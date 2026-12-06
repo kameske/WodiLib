@@ -1,0 +1,105 @@
+<#
+    /*
+// ========================================
+// Project Name : WodiLib
+// File Name    : _CharaMoveCommandAttachInterfaceTemplate.tt
+//
+// MIT License Copyright(c) 2019 kameske
+// see LICENSE file
+// ========================================
+設定インタフェースに ICharaMoveCommandSettings を、
+読取専用動作指定コマンドクラスに IReadOnlyCharaMoveCommand を、
+動作指定コマンドクラスに ICharaMoveCommand を
+それぞれ付与する。
+*/
+#>
+<#@ template language="C#" #>
+<#
+            var classes = new[]
+            {
+                "AddValue",
+                "ApproachEvent",
+                "ApproachPosition",
+                "AssignValue",
+                "ChangeGraphic",
+                "ChangeHeight",
+                "ChangePatternFifth",
+                "ChangePatternFirst",
+                "ChangePatternFourth",
+                "ChangePatternSecond",
+                "ChangePatternThird",
+                "ChangePenetration",
+                "InvalidDrawForefront",
+                "InvalidFixDirection",
+                "InvalidMoveAnimation",
+                "InvalidReadinessAnimation",
+                "InvalidSnake",
+                "Jump",
+                "LookDown",
+                "LookLeft",
+                "LookLeftDown",
+                "LookLeftUp",
+                "LookRight",
+                "LookRightDown",
+                "LookRightUp",
+                "LookUp",
+                "MoveAwayFromHero",
+                "MoveDown",
+                "MoveLeft",
+                "MoveLeftDown",
+                "MoveLeftUp",
+                "MoveRandom",
+                "MoveRight",
+                "MoveRightDown",
+                "MoveRightUp",
+                "MoveTowardHero",
+                "MoveUp",
+                "PlaySE",
+                "SetAnimateSpeed",
+                "SetMoveFrequency",
+                "SetMoveSpeed",
+                "SetStepFull",
+                "SetStepHalf",
+                "StepBackward",
+                "StepForward",
+                "TurnLeft",
+                "TurnLorR",
+                "TurnRandom",
+                "TurnRight",
+                "TurnRound",
+                "TurnTail",
+                "ValidDrawForefront",
+                "ValidFixDirection",
+                "ValidMoveAnimation",
+                "ValidReadinessAnimation",
+                "ValidSnake",
+                "WaitMoveCommand",
+            };
+#>
+
+namespace WodiLib.Event
+{
+<#
+            foreach (var className in classes)
+            {
+#>
+    #region <#= className #>
+
+    public partial interface I<#= className #>Settings : ICharaMoveCommandSettings
+    {
+    }
+
+    public partial class ReadOnly<#= className #> : IReadOnlyCharaMoveCommand
+    {
+    }
+
+    public partial class <#= className #> : ICharaMoveCommand
+    {
+    }
+
+    #endregion
+
+<#
+            }
+#>
+}

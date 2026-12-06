@@ -6,14 +6,17 @@
 // see LICENSE file
 // ========================================
 
+using System.Collections.Generic;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     分岐種別
     /// </summary>
-    public class BranchType : TypeSafeEnum<BranchType>
+    [TypeSafeEnumJsonConvert]
+    public partial class BranchType : TypeSafeEnum<BranchType>
     {
         /// <summary>選択肢</summary>
         public static readonly BranchType Choice;
@@ -23,6 +26,9 @@ namespace WodiLib.Event.EventCommand
 
         /// <summary>条件分岐（文字列）</summary>
         public static readonly BranchType ConditionString;
+
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<BranchType> AllItems => EnumItems.AllEnums;
 
         static BranchType()
         {

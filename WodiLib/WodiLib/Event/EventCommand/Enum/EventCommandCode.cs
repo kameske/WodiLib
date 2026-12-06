@@ -6,15 +6,18 @@
 // see LICENSE file
 // ========================================
 
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     イベントコマンドコード
     /// </summary>
-    public class EventCommandCode : TypeSafeEnum<EventCommandCode>
+    [TypeSafeEnumJsonConvert]
+    public partial class EventCommandCode : TypeSafeEnum<EventCommandCode>
     {
         ///<summary>空白行</summary>
         public static readonly EventCommandCode Blank;
@@ -122,7 +125,7 @@ namespace WodiLib.Event.EventCommand
         public static readonly EventCommandCode PartyGraphic;
 
         ///<summary>マップチップ通行設定</summary>
-        public static readonly EventCommandCode ChangeMapChipSetting;
+        public static readonly EventCommandCode ChangeMapChipConfig;
 
         ///<summary>チップセット切り替え</summary>
         public static readonly EventCommandCode SwitchChipSet;
@@ -217,6 +220,20 @@ namespace WodiLib.Event.EventCommand
         ///<summary>仕様外共通コード</summary>
         public static readonly EventCommandCode Unknown;
 
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<EventCommandCode> AllItems => EnumItems.AllEnums;
+
+        /// <summary>
+        ///     既知のイベントコマンドコード（<see cref="Unknown"/> 以外のいずれかの要素のコード）かどうかを判定する。
+        /// </summary>
+        /// <remarks>
+        ///     複数の要素が同じコードを持つことがあるため、コードから要素を一意に取得することはできない。
+        /// </remarks>
+        /// <param name="code">判定するコード値</param>
+        /// <returns>既知のコードの場合 <see langword="true"/></returns>
+        public static bool IsKnownCode(int code)
+            => AllItems.Any(x => x != Unknown && x.Code == code);
+
         static EventCommandCode()
         {
             Blank = new EventCommandCode(nameof(Blank), 0);
@@ -254,7 +271,7 @@ namespace WodiLib.Event.EventCommand
             LoadVariable = new EventCommandCode(nameof(LoadVariable), 221);
             SaveVariable = new EventCommandCode(nameof(SaveVariable), 222);
             PartyGraphic = new EventCommandCode(nameof(PartyGraphic), 270);
-            ChangeMapChipSetting = new EventCommandCode(nameof(ChangeMapChipSetting), 240);
+            ChangeMapChipConfig = new EventCommandCode(nameof(ChangeMapChipConfig), 240);
             SwitchChipSet = new EventCommandCode(nameof(SwitchChipSet), 241);
             OverwriteMapChips = new EventCommandCode(nameof(OverwriteMapChips), 242);
             Transfer = new EventCommandCode(nameof(Transfer), 130);
@@ -295,15 +312,5 @@ namespace WodiLib.Event.EventCommand
 
         /// <summary>値</summary>
         public int Code { get; }
-
-        /// <summary>
-        ///     バイト値からインスタンスを取得する。
-        /// </summary>
-        /// <param name="code">バイト値</param>
-        /// <returns>インスタンス</returns>
-        public static EventCommandCode FromCode(int code)
-        {
-            return AllItems.First(x => x.Code == code);
-        }
     }
 }

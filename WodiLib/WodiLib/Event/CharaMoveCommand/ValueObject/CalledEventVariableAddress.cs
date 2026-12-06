@@ -7,11 +7,10 @@
 // ========================================
 
 using System;
-using System.ComponentModel;
 using WodiLib.Cmn;
-using WodiLib.Project;
+using WodiLib.Sys;
 
-namespace WodiLib.Event.CharaMoveCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     [Range(1100000, 1100009)]
@@ -22,15 +21,19 @@ namespace WodiLib.Event.CharaMoveCommand
     [VariableAddressGapCalculatable(
         OtherTypes = new[] { typeof(CalledEventVariableAddress), typeof(VariableAddress) }
     )]
-    public partial class CalledEventVariableAddress : VariableAddress
+    public partial record CalledEventVariableAddress : VariableAddress
     {
+        #region Constants
+
         /// <summary>変数種別</summary>
         public override VariableAddressValueType ValueType
             => VariableAddressValueType.Numeric;
 
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     public Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Properties
 
         /// <summary>"このマップイベント変数"かどうか</summary>
         public bool IsThisMapEventVariableAddress { get; private set; }
@@ -38,23 +41,30 @@ namespace WodiLib.Event.CharaMoveCommand
         /// <summary>"このコモンイベント変数"かどうか</summary>
         public bool IsThisCommonEventVariableAddress { get; private set; }
 
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Constructor
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Constructors
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public CalledEventVariableAddress() : this(MinValue)
+        {
+        }
 
         partial void DoConstructorExpansion(int value)
         {
             // このコモンイベントセルフ変数（限定範囲）なら許可
-            if (ThisCommonEventVariableAddress.MinValue <= value
-                && value <= MaxValue)
+            if (value.IsBetween(ThisCommonEventVariableAddress.MinValue, MaxValue))
             {
                 IsThisCommonEventVariableAddress = true;
                 return;
             }
 
             // このマップイベントセルフ変数なら許可
-            if (ThisMapEventVariableAddress.MinValue <= value
-                && value <= ThisMapEventVariableAddress.MaxValue)
+            if (value.IsBetween(ThisMapEventVariableAddress.MinValue, ThisMapEventVariableAddress.MaxValue))
             {
                 IsThisMapEventVariableAddress = true;
                 return;
@@ -62,65 +72,46 @@ namespace WodiLib.Event.CharaMoveCommand
 
             // それ以外なら許可しない
             throw new ArgumentOutOfRangeException(
-                $"{nameof(value)}は" +
-                $"{ThisMapEventVariableAddress.MinValue}～{ThisMapEventVariableAddress.MaxValue}または" +
-                $"{ThisCommonEventVariableAddress.MinValue}～{MaxValue}のみ設定できます。" +
-                $"(設定値：{value})");
+                $"{nameof(value)}は"
+                + $"{ThisMapEventVariableAddress.MinValue}～{ThisMapEventVariableAddress.MaxValue}または"
+                + $"{ThisCommonEventVariableAddress.MinValue}～{MaxValue}のみ設定できます。"
+                + $"(設定値：{value})"
+            );
         }
 
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+
+        #region Static Methods
+
+        #region public
 
         /// <summary>
-        ///     イベントコマンド文用文字列を生成する。
-        /// </summary>
-        /// <param name="resolver">名前解決クラスインスタンス</param>
-        /// <param name="type">イベントコマンド種別</param>
-        /// <param name="desc">付加情報</param>
-        /// <returns>イベントコマンド文字列</returns>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string ResolveEventCommandString(EventCommandSentenceResolver resolver,
-            EventCommandSentenceType type, EventCommandSentenceResolveDesc? desc)
-        {
-            if (IsThisCommonEventVariableAddress)
-            {
-                var common = (ThisCommonEventVariableAddress)RawValue;
-                return common.MakeEventCommandString(resolver, type,
-                    VariableAddressValueType.Numeric, desc);
-            }
-
-            var map = (ThisMapEventVariableAddress)RawValue;
-            return map.MakeEventCommandString(resolver, type,
-                VariableAddressValueType.Numeric, desc);
-        }
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     public Static Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <summary>
-        ///     値が CalledEventVariableAddress の値として適切かどうかを返す。
+        ///     値が <see cref="CalledEventVariableAddress"/> の値として適切かどうかを返す。
         /// </summary>
         /// <param name="src">判定対象値</param>
         /// <returns>判定結果</returns>
         public static bool CanCast(int src)
         {
             // このコモンイベントセルフ変数（限定範囲）なら許可
-            if (ThisCommonEventVariableAddress.MinValue <= src
-                && src <= MaxValue)
+            if (src.IsBetween(ThisCommonEventVariableAddress.MinValue, MaxValue))
             {
                 return true;
             }
 
             // このマップイベントセルフ変数なら許可
-            if (ThisMapEventVariableAddress.MinValue <= src
-                && src <= ThisMapEventVariableAddress.MaxValue)
+            if (src.IsBetween(ThisMapEventVariableAddress.MinValue, ThisMapEventVariableAddress.MaxValue))
             {
                 return true;
             }
 
             return false;
         }
+
+        #endregion
+
+        #endregion
     }
 }

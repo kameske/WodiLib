@@ -9,242 +9,259 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
-using System.ComponentModel;
+using System.Diagnostics.Contracts;
 using System.Linq;
-using WodiLib.Event.CharaMoveCommand;
-using WodiLib.Project;
+using WodiLib.SourceGenerator.Domain.Collection.Attributes;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 using WodiLib.Sys.Collections;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <summary>
-    /// イベントコマンドリスト
-    /// </summary>
-    public class EventCommandList : RestrictedCapacityList<IEventCommand, EventCommandList>
+    public partial record EventCommandListSettings
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //      Public Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        /// <summary>
+        ///     最小要素を持つコンストラクタ
+        /// </summary>
+        public EventCommandListSettings() : this(
+            EventCommandList.MinCapacity
+                .Iterate<IEventCommandSettings>(_ => new BlankSettings())
+                .ToList()
+        )
+        {
+        }
+    }
 
-        /// <summary>最大容量</summary>
-        public static int MaxCapacity => 999999;
+    [RestrictedCapacityListImplementTemplate(
+        Description = "イベントコマンドリスト",
+        ElementType = typeof(IEventCommand),
+        ReadOnlyElementType = typeof(IReadOnlyEventCommand),
+        SettingsType = typeof(IEventCommandSettings),
+        MaxCapacity = 999999,
+        MinCapacity = 0,
+        UseConstructorExpansion = true
+    )]
+    public partial class EventCommandList
+    {
+        #region Events
 
-        /// <summary>最小容量</summary>
-        public static int MinCapacity => 0;
+        #region private
 
-        /// <summary>イベントコマンド終端</summary>
-        [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public static readonly byte[] EndEventCommand = {0x03, 0x00, 0x00, 0x00};
+        private void OnCollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+        {
+            e.ExecuteByAction<IEventCommand>(
+                addAction: PostInsertItem,
+                replaceAction: (index, _, newItem) => PostInsertItem(index, newItem),
+                resetAction: () => PostInsertItem(0, this)
+            );
+        }
+
+        #endregion
+
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Internal Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        private TargetAddressOwner? owner;
+        #region Properties
+
+        #region internal
 
         /// <summary>所有イベント種別</summary>
         internal TargetAddressOwner? Owner
         {
-            get => owner;
+            [Pure] get => owner;
             set
             {
                 owner = value;
-                this.OfType<MoveRoute>().ToList()
-                    .ForEach(x => x.Owner = value);
+                this.ForEach(item =>
+                    {
+                        if (item.TryCastMoveRoute(out var moveRoute))
+                        {
+                            moveRoute.Owner = value;
+                        }
+                    }
+                );
             }
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //      Constructor
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Fields
+
+        private TargetAddressOwner? owner;
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Constructors
+
+        #region Required
 
         /// <summary>
-        /// コンストラクタ
+        ///     コンストラクタ
         /// </summary>
-        public EventCommandList()
-        {
-            StartObserveListEvent();
-        }
-
-        /// <summary>
-        /// コンストラクタ
-        /// </summary>
-        /// <param name="items">初期イベントコマンド列挙</param>
+        /// <param name="settings">設定DTO</param>
         /// <exception cref="ArgumentNullException">
-        ///     itemsがnullの場合、
-        ///     またはitems中にnullが含まれる場合
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
         /// </exception>
-        /// <exception cref="InvalidOperationException">itemsの要素数が不適切な場合</exception>
-        public EventCommandList(IEnumerable<IEventCommand> items) : base(items)
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に不適切な <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public EventCommandList(IEventCommandListSettings settings)
+            : this(
+                ValidateInitSettings(settings),
+                BuildSimpleList,
+                BuildItemFromSettings
+            )
+        {
+        }
+
+        private static IEventCommandListSettings ValidateInitSettings(IEventCommandListSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Settings is null,
+                nameof(settings),
+                nameof(settings.Settings)
+            );
+            ThrowHelper.ValidateArgumentPropertyItemsHasNotNull(
+                settings.Settings.HasNullItem(),
+                nameof(settings),
+                nameof(settings.Settings)
+            );
+
+            return settings;
+        }
+
+        private static SimpleList<IEventCommand> BuildSimpleList(
+            IEnumerable<IEventCommandSettings> settings
+        )
+        {
+            return new SimpleList<IEventCommand>(
+                valueBuilder: new SimpleListValueBuilder<IEventCommand>(_ => new Blank()),
+                initValues: settings.Select((setting, i) => BuildItemFromSettings(i, setting))
+            );
+        }
+
+        /*
+         * SourceGenerator が作成する RequiredConstructor で使用されるメソッド。
+         * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
+         */
+        private static IEventCommand BuildItemFromSettings(
+            int index,
+            IEventCommandSettings settings
+        )
+        {
+            return EventCommandFactory.CreateFromSettings(settings);
+        }
+
+        /*
+         * SourceGenerator が作成する RequiredConstructor で使用されるメソッド。
+         * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
+         */
+        private protected IWodiLibListValidator<IEventCommandListSettings, IEventCommandSettings>
+            BuildValidator(
+                IEventCommandListSettings _
+            )
+        {
+            return new RestrictedCapacityListValidator<IEventCommandListSettings, IEventCommandSettings>(
+                countGetter: () => Count,
+                minCapacityGetter: GetMinCapacity,
+                maxCapacityGetter: GetMaxCapacity
+            );
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public EventCommandList() : this(new EventCommandListSettings())
+        {
+        }
+
+        #endregion
+
+        #region initializeMethod
+
+        protected virtual partial void DoConstructorExpansion(IEventCommandListSettings settings)
         {
             StartObserveListEvent();
         }
 
         /// <summary>
-        /// 独自リストのイベント購読を開始する。コンストラクタ用。
+        ///     独自リストのイベント購読を開始する。コンストラクタ用。
         /// </summary>
         private void StartObserveListEvent()
         {
             CollectionChanged += OnCollectionChanged;
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Override Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #endregion
 
-        /// <inheritdoc />
-        /// <summary>
-        /// 容量最大値を返す。
-        /// </summary>
-        /// <returns>容量最大値</returns>
-        public override int GetMaxCapacity() => MaxCapacity;
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 容量最小値を返す。
-        /// </summary>
-        /// <returns>容量最小値</returns>
-        public override int GetMinCapacity() => MinCapacity;
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
 
         /// <summary>
-        /// イベントコマンドリストとして適切かどうかを返す。
+        ///     イベントコマンドリストとして適切かどうかを返す。
         /// </summary>
-        /// <returns>適切ではないデータの場合、false</returns>
+        /// <remarks>
+        ///     最後のデータが Blank ではない場合、不適切なデータとみなす。
+        /// </remarks>
+        /// <returns>適切ではないデータの場合、<see langword="false"/></returns>
+        [FixedLengthListMethod]
+        [ImmutableMethod]
         public bool Validate()
         {
-            if (!CheckLastCommand(this)) return false;
-
-            return true;
+            return this.Last().TryCastBlank(out _);
         }
 
-        /// <summary>
-        /// イベントコードリストを取得する。
-        /// </summary>
-        /// <returns>イベントコードリスト</returns>
-        public IReadOnlyList<string> GetEventCodeStringList()
-            => this.Select(x => x.ToEventCodeString()).ToList();
-
-        /// <summary>
-        /// イベントコマンド文字列情報リストを取得する。
-        /// </summary>
-        /// <param name="resolver">名前解決クラスインスタンス</param>
-        /// <param name="type">イベント種別</param>
-        /// <param name="desc">付加情報</param>
-        /// <returns>イベントコマンド文字列</returns>
-        /// <exception cref="ArgumentNullException">
-        ///     resolver または type が null の場合、
-        ///     または必要なときに desc が null の場合
-        /// </exception>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public IReadOnlyList<EventCommandSentenceInfo> MakeEventCommandSentenceInfoList(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
-            => this.Select(x => x.GetEventCommandSentenceInfo(resolver, type, desc)).ToList();
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 格納対象のデフォルトインスタンスを生成する。
-        /// </summary>
-        /// <param name="index">挿入インデックス</param>
-        /// <returns>デフォルトインスタンス</returns>
-        protected override IEventCommand MakeDefaultItem(int index) => new Blank();
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Event Handler
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        #region CollectionChanged
-
-        private void OnCollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+        /// <inheritdoc/>
+        public bool ItemEquals(IEventCommandListSettings? other)
         {
-            e.ExecuteByAction<IEventCommand>(
-                addAction: PostInsertItem
+            if (ReferenceEquals(null, other)) return false;
+            if (ReferenceEquals(this, other)) return true;
+            return Settings.SequenceEqual(
+                other.Settings,
+                EqualityComparerFactory.Create<IEventCommandSettings>()
             );
         }
 
+        #endregion
+
+        #region private
 
         /// <summary>
-        /// 要素追加後に呼び出される処理
+        ///     要素追加後に呼び出される処理
         /// </summary>
         /// <param name="index">追加するインデックス</param>
         /// <param name="items">追加要素</param>
         private void PostInsertItem(int index, IEnumerable<IEventCommand> items)
         {
             items.ForEach(item =>
-            {
-                if (item is MoveRoute moveRoute)
                 {
-                    moveRoute.Owner = Owner;
+                    if (item.TryCastMoveRoute(out var moveRoute))
+                    {
+                        moveRoute.Owner = Owner;
+                    }
                 }
-            });
+            );
         }
 
         #endregion
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <summary>
-        /// コマンド末尾の適正チェック
-        /// </summary>
-        /// <param name="commands">コマンドリスト</param>
-        /// <returns>コマンド末尾が「空白行（Blankクラス）」ではない場合、false</returns>
-        private static bool CheckLastCommand(IEnumerable<IEventCommand> commands)
-        {
-            var lastCommand = commands.LastOrDefault();
-            if (!(lastCommand is Blank castedCommand)) return false;
-
-            if (castedCommand.Indent != 0) return false;
-
-            return true;
-        }
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Common
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <summary>
-        /// バイナリ変換する。
-        /// </summary>
-        /// <returns>バイナリデータ</returns>
-        public byte[] ToBinary()
-        {
-            if (!CheckLastCommand(this))
-            {
-                throw new InvalidOperationException(
-                    "コマンド末尾は「空白行」である必要があります。");
-            }
-
-            var result = new List<byte>();
-
-            // イベント行数
-            result.AddRange(Count.ToWoditorIntBytes());
-
-            // イベントコマンド
-            foreach (var command in this)
-            {
-                result.AddRange(command.ToBinary());
-            }
-
-            // イベントコマンド終端
-            result.AddRange(EndEventCommand);
-
-            return result.ToArray();
-        }
-
-        public override bool ItemEquals(EventCommandList? other)
-        {
-            throw new NotImplementedException();
-        }
+        #endregion
     }
 }

@@ -7,135 +7,164 @@
 // ========================================
 
 using System;
-using System.ComponentModel;
-using System.Runtime.Serialization;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <summary>
-    /// 条件（変数）条件オブジェクトクラス
-    /// </summary>
-    [Serializable]
-    public class ConditionNumberDesc : ModelBase<ConditionNumberDesc>, ISerializable
+    [Model(Description = "条件（変数）条件オブジェクトクラス")]
+    public partial class ConditionNumberDesc
     {
-        private int leftSide;
+        #region Properties
+
+        #region public
 
         /// <summary>左辺</summary>
+        [ImmutableProperty]
+        [SettingsProperty]
         public int LeftSide
         {
-            get => leftSide;
+            [Pure] get => leftSide;
+            set => SetField(ref leftSide, value);
+        }
+
+        /// <summary>右辺</summary>
+        [ImmutableProperty]
+        [SettingsProperty]
+        public int RightSide
+        {
+            [Pure] get => rightSide;
+            set => SetField(ref rightSide, value);
+        }
+
+        /// <summary>条件演算子</summary>
+        /// <exception cref="PropertyNullException">
+        ///     <see langrowd="null"/> をセットしようとした場合。
+        /// </exception>
+        [ImmutableProperty]
+        [SettingsProperty(
+            DefaultValue = "WodiLib.Event.NumberConditionalOperator.Equal"
+        )]
+        public NumberConditionalOperator Condition
+        {
+            [Pure] get => condition;
             set
             {
-                leftSide = value;
-                NotifyPropertyChanged();
+                ThrowHelper.ValidatePropertyNotNull(value is null, nameof(Condition));
+                SetField(ref condition, value);
             }
         }
+
+        /// <summary>条件右辺）データを呼ばない</summary>
+        [ImmutableProperty]
+        [SettingsProperty]
+        public bool IsNotReferX
+        {
+            [Pure] get => isNotReferX;
+            set => SetField(ref isNotReferX, value);
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Fields
+
+        private int leftSide;
 
         private int rightSide;
 
-        /// <summary>右辺</summary>
-        public int RightSide
-        {
-            get => rightSide;
-            set
-            {
-                rightSide = value;
-                NotifyPropertyChanged();
-            }
-        }
-
         private NumberConditionalOperator condition = NumberConditionalOperator.Equal;
-
-        /// <summary>条件演算子</summary>
-        /// <exception cref="PropertyNullException">nullをセットしようとした場合</exception>
-        public NumberConditionalOperator Condition
-        {
-            get => condition;
-            set
-            {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(Condition)));
-                condition = value;
-            }
-        }
 
         private bool isNotReferX;
 
-        /// <summary>条件右辺）データを呼ばない</summary>
-        public bool IsNotReferX
-        {
-            get => isNotReferX;
-            set
-            {
-                isNotReferX = value;
-                NotifyPropertyChanged();
-            }
-        }
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Constructors
+
+        #region Required
 
         /// <summary>
-        /// コンストラクタ
+        ///     コンストラクタ
         /// </summary>
-        public ConditionNumberDesc()
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に不適切な <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public ConditionNumberDesc(IConditionNumberDescSettings settings)
         {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Condition is null,
+                nameof(settings),
+                nameof(settings.Condition)
+            );
+
+            LeftSide = settings.LeftSide;
+            RightSide = settings.RightSide;
+            Condition = settings.Condition;
+            IsNotReferX = settings.IsNotReferX;
         }
 
+        #endregion
+
+        #region Convenience
+
         /// <summary>
-        /// 右辺データ呼ばないフラグ＆比較演算子のバイトを返す。
+        ///     コンストラクタ
         /// </summary>
-        /// <returns>バイナリデータ</returns>
-        public byte ToConditionFlag()
+        public ConditionNumberDesc() : this(new ConditionNumberDescSettings())
         {
-            byte referXFlag = (byte) (IsNotReferX ? 0x10 : 0x00);
-            return (byte) (referXFlag + Condition.Code);
         }
 
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
         /// <summary>
-        /// 値を比較する。
+        ///     値を比較する。
         /// </summary>
         /// <param name="other">比較対象</param>
-        /// <returns>一致する場合、true</returns>
-        public override bool ItemEquals(ConditionNumberDesc? other)
+        /// <returns>一致する場合、<see langword="true"/></returns>
+        public bool ItemEquals(IConditionNumberDescSettings? other)
         {
             if (ReferenceEquals(null, other)) return false;
             if (ReferenceEquals(this, other)) return true;
             return LeftSide == other.LeftSide
                    && RightSide == other.RightSide
                    && IsNotReferX == other.IsNotReferX
-                   && condition == other.condition;
-        }
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Serializable
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <summary>
-        /// オブジェクトをシリアル化するために必要なデータを設定する。
-        /// </summary>
-        /// <param name="info">デシリアライズ情報</param>
-        /// <param name="context">コンテキスト</param>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public void GetObjectData(SerializationInfo info, StreamingContext context)
-        {
-            info.AddValue(nameof(LeftSide), LeftSide);
-            info.AddValue(nameof(RightSide), RightSide);
-            info.AddValue(nameof(condition), condition.Code);
-            info.AddValue(nameof(IsNotReferX), IsNotReferX);
+                   && Condition == other.Condition;
         }
 
         /// <summary>
-        /// コンストラクタ
+        ///     右辺データ呼ばないフラグ＆比較演算子のバイトを返す。
         /// </summary>
-        /// <param name="info">デシリアライズ情報</param>
-        /// <param name="context">コンテキスト</param>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected ConditionNumberDesc(SerializationInfo info, StreamingContext context)
+        /// <returns>バイナリデータ</returns>
+        [ImmutableMethod]
+        public byte SerializeConditionFlag()
         {
-            LeftSide = info.GetInt32(nameof(LeftSide));
-            RightSide = info.GetInt32(nameof(RightSide));
-            condition = NumberConditionalOperator.FromByte(info.GetByte(nameof(condition)));
-            IsNotReferX = info.GetBoolean(nameof(IsNotReferX));
+            var referXFlag = (byte)(IsNotReferX
+                ? 0x10
+                : 0x00);
+            return (byte)(referXFlag + Condition.Code);
         }
+
+        #endregion
+
+        #endregion
     }
 }

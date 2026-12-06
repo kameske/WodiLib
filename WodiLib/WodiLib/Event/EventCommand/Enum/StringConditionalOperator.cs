@@ -6,16 +6,20 @@
 // see LICENSE file
 // ========================================
 
-using System.ComponentModel;
+
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     条件（文字列）条件演算子
     /// </summary>
-    public class StringConditionalOperator : TypeSafeEnum<StringConditionalOperator>
+    [TypeSafeEnumJsonConvert]
+    public partial class StringConditionalOperator : TypeSafeEnum<StringConditionalOperator>
     {
         /// <summary>同じ</summary>
         public static readonly StringConditionalOperator Equal;
@@ -29,40 +33,62 @@ namespace WodiLib.Event.EventCommand
         /// <summary>が先頭にある</summary>
         public static readonly StringConditionalOperator StartWith;
 
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<StringConditionalOperator> AllItems => EnumItems.AllEnums;
+
         static StringConditionalOperator()
         {
-            Equal = new StringConditionalOperator(nameof(Equal), 0x00,
-                "と同じ");
-            Not = new StringConditionalOperator(nameof(Not), 0x10,
-                "以外");
-            Exists = new StringConditionalOperator(nameof(Exists), 0x20,
-                "を含む");
-            StartWith = new StringConditionalOperator(nameof(StartWith), 0x30,
-                "が先頭にある");
+            Equal = new StringConditionalOperator(
+                nameof(Equal),
+                0x00
+            );
+            Not = new StringConditionalOperator(
+                nameof(Not),
+                0x10
+            );
+            Exists = new StringConditionalOperator(
+                nameof(Exists),
+                0x20
+            );
+            StartWith = new StringConditionalOperator(
+                nameof(StartWith),
+                0x30
+            );
         }
 
-        private StringConditionalOperator(string id, byte code,
-            string eventCommandSentence) : base(id)
+        private StringConditionalOperator(
+            string id,
+            byte code
+        ) : base(id)
         {
             Code = code;
-            EventCommandSentence = eventCommandSentence;
         }
 
         /// <summary>値</summary>
         public byte Code { get; }
-
-        /// <summary>イベントコマンド文</summary>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        internal string EventCommandSentence { get; }
 
         /// <summary>
         ///     バイト値からインスタンスを取得する。
         /// </summary>
         /// <param name="src">バイト値</param>
         /// <returns>インスタンス</returns>
-        public static StringConditionalOperator ForByte(byte src)
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="src"/> が <see cref="StringConditionalOperator"/> の値として不適切な場合。
+        /// </exception>
+        public static StringConditionalOperator FromByte(byte src)
         {
-            return AllItems.First(x => x.Code == src);
+            try
+            {
+                return AllItems.First(x => x.Code == src);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(src),
+                    src,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(StringConditionalOperator), "バイト値")
+                );
+            }
         }
     }
 }

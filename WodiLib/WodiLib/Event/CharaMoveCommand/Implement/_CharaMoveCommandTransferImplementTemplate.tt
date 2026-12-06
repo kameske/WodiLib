@@ -1,0 +1,123 @@
+<#
+    /*
+========================================
+Project Name : WodiLib
+File Name    : _CharaMoveCommandTransferImplementTemplate.tt
+
+MIT License Copyright(c) 2019 kameske
+see LICENSE file
+========================================
+
+CharaMoveCommandInternal に委譲するプロパティ・メソッドを実装するためのテンプレート
+    - ValueLengthByte プロパティ
+    - ValueLength プロパティ
+    - ListCommandValues プロパティ
+    - GetNumberValue メソッド
+    - SetNumberValue メソッド
+*/
+#>
+<#@ template language="C#" #>
+<#
+            var classNames = new[]
+            {
+                "AddValue",
+                "ApproachEvent",
+                "ApproachPosition",
+                "AssignValue",
+                "ChangeGraphic",
+                "ChangeHeight",
+                "ChangePatternFifth",
+                "ChangePatternFirst",
+                "ChangePatternFourth",
+                "ChangePatternSecond",
+                "ChangePatternThird",
+                "ChangePenetration",
+                "InvalidDrawForefront",
+                "InvalidFixDirection",
+                "InvalidMoveAnimation",
+                "InvalidReadinessAnimation",
+                "InvalidSnake",
+                "Jump",
+                "LookDown",
+                "LookLeft",
+                "LookLeftDown",
+                "LookLeftUp",
+                "LookRight",
+                "LookRightDown",
+                "LookRightUp",
+                "LookUp",
+                "MoveAwayFromHero",
+                "MoveDown",
+                "MoveLeft",
+                "MoveLeftDown",
+                "MoveLeftUp",
+                "MoveRandom",
+                "MoveRight",
+                "MoveRightDown",
+                "MoveRightUp",
+                "MoveTowardHero",
+                "MoveUp",
+                "PlaySE",
+                "SetAnimateSpeed",
+                "SetMoveFrequency",
+                "SetMoveSpeed",
+                "SetStepFull",
+                "SetStepHalf",
+                "StepBackward",
+                "StepForward",
+                "TurnLeft",
+                "TurnLorR",
+                "TurnRandom",
+                "TurnRight",
+                "TurnRound",
+                "TurnTail",
+                "ValidDrawForefront",
+                "ValidFixDirection",
+                "ValidMoveAnimation",
+                "ValidReadinessAnimation",
+                "ValidSnake",
+                "WaitMoveCommand",
+            };
+#>
+using System.Collections.Generic;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
+
+namespace WodiLib.Event
+{
+<#
+            foreach (var className in classNames)
+            {
+#>
+    public partial class <#= className #>
+    {
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte ValueLengthByte => impl.ValueLengthByte;
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public int ValueLength => impl.ValueLength;
+
+        /// <inheritdoc cref="ICharaMoveCommandSettings.ListCommandValues"/>
+        [ImmutableProperty]
+        [Pure]
+        public IReadOnlyList<CharaMoveCommandValue> ListCommandValues => impl.ListCommandValues;
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        [Pure]
+        public CharaMoveCommandValue GetNumberValue(int index)
+            => impl.GetNumberValue(index);
+
+        /// <inheritdoc/>
+        public void SetNumberValue(int index, CharaMoveCommandValue value)
+            => impl.SetNumberValue(index, value);
+    }
+
+<#
+            }
+#>
+}

@@ -1,0 +1,221 @@
+<#
+    /*
+// ========================================
+// Project Name : WodiLib
+// File Name    : _CharaMoveCommandTryCastMethodsImplementTemplate.tt
+//
+// MIT License Copyright(c) 2019 kameske
+// see LICENSE file
+// ========================================
+動作指定コマンド実装クラスの以下のプロパティを実装するためのテンプレート。
+    - TryCastXXX
+    - TryCastXXXSettings
+*/
+#>
+<#@ template language="C#" #>
+<#
+            var classes = new[]
+            {
+                "AddValue",
+                "ApproachEvent",
+                "ApproachPosition",
+                "AssignValue",
+                "ChangeGraphic",
+                "ChangeHeight",
+                "ChangePatternFifth",
+                "ChangePatternFirst",
+                "ChangePatternFourth",
+                "ChangePatternSecond",
+                "ChangePatternThird",
+                "ChangePenetration",
+                "InvalidDrawForefront",
+                "InvalidFixDirection",
+                "InvalidMoveAnimation",
+                "InvalidReadinessAnimation",
+                "InvalidSnake",
+                "Jump",
+                "LookDown",
+                "LookLeft",
+                "LookLeftDown",
+                "LookLeftUp",
+                "LookRight",
+                "LookRightDown",
+                "LookRightUp",
+                "LookUp",
+                "MoveAwayFromHero",
+                "MoveDown",
+                "MoveLeft",
+                "MoveLeftDown",
+                "MoveLeftUp",
+                "MoveRandom",
+                "MoveRight",
+                "MoveRightDown",
+                "MoveRightUp",
+                "MoveTowardHero",
+                "MoveUp",
+                "PlaySE",
+                "SetAnimateSpeed",
+                "SetMoveFrequency",
+                "SetMoveSpeed",
+                "SetStepFull",
+                "SetStepHalf",
+                "StepBackward",
+                "StepForward",
+                "TurnLeft",
+                "TurnLorR",
+                "TurnRandom",
+                "TurnRight",
+                "TurnRound",
+                "TurnTail",
+                "ValidDrawForefront",
+                "ValidFixDirection",
+                "ValidMoveAnimation",
+                "ValidReadinessAnimation",
+                "ValidSnake",
+                "WaitMoveCommand",
+            };
+#>
+using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.Contracts;
+
+namespace WodiLib.Event
+{
+<#
+            foreach (var targetClass in classes)
+            {
+#>
+    #region <#= targetClass #>
+
+    public partial record <#= targetClass #>Settings
+    {
+<#
+                foreach (var className in classes)
+                {
+#>
+        /// <inheritdoc/>
+        [Pure]
+        public bool TryCast<#= className #>Settings(
+            [NotNullWhen(true)] out I<#= className #>Settings? result
+        )
+        {
+<#
+                    if (targetClass == className)
+                    {
+#>
+            result = this;
+            return true;
+<#
+                    }
+                    else
+                    {
+#>
+            result = null;
+            return false;
+<#
+                    }
+#>
+        }
+<#
+                }
+#>
+    }
+
+    public partial class <#= targetClass #>
+    {
+<#
+                foreach (var className in classes)
+                {
+#>
+        [Pure]
+        public bool TryCast<#= className #>([NotNullWhen(true)] out <#= className #>? result)
+        {
+<#
+                    if (targetClass == className)
+                    {
+#>
+            result = this;
+            return true;
+<#
+                    }
+                    else
+                    {
+#>
+            result = null;
+            return false;
+<#
+                    }
+#>
+        }
+
+        [Pure]
+        bool IReadOnlyCharaMoveCommand.TryCast<#= className #>([NotNullWhen(true)] out ReadOnly<#= className #>? result)
+        {
+<#
+                    if (targetClass == className)
+                    {
+#>
+            result = this;
+            return true;
+<#
+                    }
+                    else
+                    {
+#>
+            result = null;
+            return false;
+<#
+                    }
+#>
+        }
+
+        [Pure]
+        public bool TryCast<#= className #>Settings([NotNullWhen(true)] out I<#= className #>Settings? result)
+        {
+<#
+                    if (targetClass == className)
+                    {
+#>
+            result = this;
+            return true;
+<#
+                    }
+                    else
+                    {
+#>
+            result = null;
+            return false;
+<#
+                    }
+#>
+        }
+<#
+                }
+#>
+    }
+
+    public partial class ReadOnly<#= targetClass #>
+    {
+<#
+                foreach (var className in classes)
+                {
+#>
+        [Pure]
+        public bool TryCast<#= className #>([NotNullWhen(true)] out ReadOnly<#= className #>? result)
+            => ((IReadOnlyCharaMoveCommand)MutableInstance).TryCast<#= className #>(out result);
+
+        [Pure]
+        public bool TryCast<#= className #>Settings([NotNullWhen(true)] out I<#= className #>Settings? result)
+            => ((IReadOnlyCharaMoveCommand)MutableInstance).TryCast<#= className #>Settings(out result);
+
+<#
+                }
+#>
+    }
+
+    #endregion
+
+<#
+            }
+#>
+}

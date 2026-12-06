@@ -6,7 +6,10 @@
 // see LICENSE file
 // ========================================
 
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
 namespace WodiLib.Event
@@ -14,7 +17,8 @@ namespace WodiLib.Event
     /// <summary>
     ///     移動速度
     /// </summary>
-    public class MoveSpeed : TypeSafeEnum<MoveSpeed>
+    [TypeSafeEnumJsonConvert]
+    public partial class MoveSpeed : TypeSafeEnum<MoveSpeed>
     {
         /// <summary>0:最遅</summary>
         public static readonly MoveSpeed Slowest;
@@ -36,6 +40,9 @@ namespace WodiLib.Event
 
         /// <summary>6:最速</summary>
         public static readonly MoveSpeed Fastest;
+
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<MoveSpeed> AllItems => EnumItems.AllEnums;
 
         /// <summary>値</summary>
         public byte Code { get; }
@@ -65,9 +72,23 @@ namespace WodiLib.Event
         /// </summary>
         /// <param name="code">バイト値</param>
         /// <returns>インスタンス</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="code"/> が <see cref="MoveSpeed"/> の値として不適切な場合。
+        /// </exception>
         public static MoveSpeed FromByte(byte code)
         {
-            return AllItems.First(x => x.Code == code);
+            try
+            {
+                return AllItems.First(x => x.Code == code);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(MoveSpeed), "バイト値")
+                );
+            }
         }
     }
 }

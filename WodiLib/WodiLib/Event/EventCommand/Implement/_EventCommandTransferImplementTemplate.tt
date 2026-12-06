@@ -1,0 +1,264 @@
+<#
+    /*
+========================================
+Project Name : WodiLib
+File Name    : _CharaMoveCommandTransferImplementTemplate.tt
+
+MIT License Copyright(c) 2019 kameske
+see LICENSE file
+========================================
+
+CharaMoveCommandInternal に委譲するプロパティ・メソッドを実装するためのテンプレート
+    - ValueLengthByte プロパティ
+    - ValueLength プロパティ
+    - ListCommandValues プロパティ
+    - GetNumberValue メソッド
+    - SetNumberValue メソッド
+*/
+#>
+<#@ template language="C#" #>
+<#
+            var classes = new[]
+            {
+                "Blank",
+                "BreakChoiceForce",
+                "CallCommonEventById",
+                "CallCommonEventByName",
+                "ChangeMapChipConfig",
+                "ChangeScreenColor",
+                "CharacterEffect",
+                "CheckPoint",
+                "ChoiceStart",
+                "ChoiceStartForkingCancel",
+                "ChoiceStartForkingForceExit",
+                "ChoiceStartForkingLeftKey",
+                "ChoiceStartForkingRightKey",
+                "ClearDebugText",
+                "Comment",
+                "CommonEventReserve",
+                "ConditionElse",
+                "ConditionNumberStart",
+                "ConditionStringStart",
+                "CsvIO",
+                "DBManagementClearData",
+                "DBManagementClearField",
+                "DBManagementGetDataId",
+                "DBManagementGetDataLength",
+                "DBManagementGetDataName",
+                "DBManagementGetFieldId",
+                "DBManagementGetFieldLength",
+                "DBManagementGetFieldName",
+                "DBManagementGetTypeId",
+                "DBManagementGetTypeName",
+                "DBManagementInputNumber",
+                "DBManagementInputString",
+                "DBManagementOutput",
+                "DebugText",
+                "DeviceInputControl",
+                "Download",
+                "EraseEvent",
+                "ExecutionTransition",
+                "ForceExitEvent",
+                "ForkEnd",
+                "ForkStart",
+                "GameEnd",
+                "GoToTitleScreen",
+                "HaltNonPictureUpdate",
+                "JumpToLabel",
+                "KeyInputAutoBasic",
+                "KeyInputAutoKeyboard",
+                "KeyInputAutoMouse",
+                "KeyInputBasic",
+                "KeyInputKeyboard",
+                "KeyInputMouse",
+                "KeyInputPad",
+                "Load",
+                "LoadSpecificSaveData",
+                "LoopBreak",
+                "LoopContinue",
+                "LoopEnd",
+                "LoopFiniteStart",
+                "LoopInfiniteStart",
+                "MapEffectShake",
+                "MapEffectZoom",
+                "Message",
+                "MoveDuringEventsOff",
+                "MoveDuringEventsOn",
+                "MoveRoute",
+                "OverwriteMapChips",
+                "PartyGraphicInsert",
+                "PartyGraphicRemove",
+                "PartyGraphicRemoveGraphic",
+                "PartyGraphicReplace",
+                "PartyGraphicSpecial",
+                "PictureDelayReset",
+                "PictureEffect",
+                "PictureErase",
+                "PictureMove",
+                "PictureShowLoadFileDirect",
+                "PictureShowLoadFileVariable",
+                "PictureShowSimpleWindowDirect",
+                "PictureShowSimpleWindowVariable",
+                "PictureShowString",
+                "PreparationTransition",
+                "ResumeNonPictureUpdate",
+                "Save",
+                "SaveSpecificSaveData",
+                "ScrollScreen",
+                "SetLabel",
+                "SetStringKeyboardInput",
+                "SetStringManual",
+                "SetStringReferVar",
+                "SetStringStringVar",
+                "SetVariable",
+                "SetVariableChangeableDB",
+                "SetVariablePlusChara",
+                "SetVariablePlusEtc",
+                "SetVariablePlusPicture",
+                "SetVariablePlusPosition",
+                "SoundPlayback",
+                "SoundPreload",
+                "SoundReleaseAll",
+                "SoundReleaseManual",
+                "SpecialCheckPoint",
+                "StandardKeyInputControl",
+                "StopForceMessage",
+                "SwitchChipSet",
+                "SyntheticVoice",
+                "TransferDestination",
+                "TransferSavedPosition",
+                "TransitionWithOption",
+                "Unknown",
+                "WaitEventCommand",
+                "WaitForMovement",
+            };
+#>
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
+
+namespace WodiLib.Event
+{
+<#
+            foreach (var className in classes)
+            {
+#>
+    public partial record <#= className #>Settings
+    {
+        /// <inheritdoc/>
+        public Indent Indent { get; set; } = new(0);
+
+        /// <inheritdoc/>
+        public string ExpansionString { get; set; } = "";
+    }
+
+    public partial class <#= className #>
+    {
+        private readonly EventCommandInternal impl;
+
+        bool IEventCommandInternal.IsNormalNumberArgIndex(int index) => impl.CheckIsNormalNumberArgIndex(index);
+
+        bool IEventCommandInternal.IsNormalStringArgIndex(int index) => impl.CheckIsNormalStringArgIndex(index);
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public int RawEventCommandCode => impl.RawEventCommandCode;
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public EventCommandCode EventCommandCode => impl.EventCommandCode;
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCount => impl.NumberVariableCount;
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCount => impl.StringVariableCount;
+
+        /// <inheritdoc cref="IEventCommand.Indent"/>
+        [ImmutableProperty]
+        public Indent Indent
+        {
+            [Pure] get => impl.Indent;
+            set => impl.Indent = value;
+        }
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public IEnumerable<int> AllNumberArgs => impl.AllNumberArgs;
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public IEnumerable<string> AllStringArgs => impl.AllStringArgs;
+
+        /// <inheritdoc cref="IEventCommand.ExpansionString"/>
+        [ImmutableProperty]
+        [EditorBrowsable(EditorBrowsableState.Advanced)]
+        public string ExpansionString
+        {
+            [Pure] get => impl.ExpansionString;
+            set => impl.ExpansionString = value;
+        }
+
+        /// <inheritdoc/>
+        [ImmutableProperty(ReturnType = typeof(ReadOnlyEventCommandExpansionNumberArgList))]
+        [SettingsProperty(ReturnType = typeof(IEventCommandExpansionNumberArgListSettings), DefaultValue = "new EventCommandExpansionNumberArgListSettings()")]
+        [Pure]
+        public EventCommandExpansionNumberArgList ExpansionNumberArgList => impl.ExpansionNumberArgList;
+
+        [Pure]
+        ReadOnlyEventCommandExpansionNumberArgList IReadOnlyEventCommand.ExpansionNumberArgList
+            => ExpansionNumberArgList;
+
+        /// <inheritdoc/>
+        [ImmutableProperty(ReturnType = typeof(ReadOnlyEventCommandExpansionStringArgList))]
+        [Pure]
+        [SettingsProperty(ReturnType = typeof(IEventCommandExpansionStringArgListSettings), DefaultValue = "new EventCommandExpansionStringArgListSettings()")]
+        public EventCommandExpansionStringArgList ExpansionStringArgList => impl.ExpansionStringArgList;
+
+        [Pure]
+        ReadOnlyEventCommandExpansionStringArgList IReadOnlyEventCommand.ExpansionStringArgList
+            => ExpansionStringArgList;
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        [Pure]
+        public int GetNumberVariable(int index) => impl.GetNumberVariable(index);
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        [Pure]
+        public string GetStringVariable(int index) => impl.GetStringVariable(index);
+
+        /// <inheritdoc/>
+        public void SetNumberVariable(int index, int value) => impl.SetNumberVariable(index, value);
+
+        /// <inheritdoc/>
+        public void SetStringVariable(int index, string value) => impl.SetStringVariable(index, value);
+
+<#
+                if (className != "Message")
+                {
+                    // Message は独自の処理を行う
+#>
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        [Pure]
+        public string ToEventCodeString() => impl.ToEventCodeString();
+<#
+                }
+#>
+    }
+
+<#
+            }
+#>
+}

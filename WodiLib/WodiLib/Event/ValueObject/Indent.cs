@@ -21,15 +21,23 @@ namespace WodiLib.Event
     )]
     public partial class Indent
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Constructor
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        /// <summary>デフォルト値</summary>
+        public static readonly Indent Default = new();
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public Indent() : this((byte)0)
+        {
+        }
 
         /// <summary>
         ///     コンストラクタ
         /// </summary>
         /// <param name="value">[Range(-128, 127)] インデント</param>
-        /// <exception cref="ArgumentOutOfRangeException">numberがインデントとして不適切な場合</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="value"/> が不適切な値の場合。
+        /// </exception>
         public Indent(sbyte value) : this((int)value)
         {
         }
@@ -38,24 +46,18 @@ namespace WodiLib.Event
         ///     コンストラクタ
         /// </summary>
         /// <param name="value">[Range(0, 255)] インデント</param>
-        /// <exception cref="ArgumentOutOfRangeException">numberがインデントとして不適切な場合</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="value"/> が不適切な値の場合。
+        /// </exception>
         public Indent(byte value) : this(value - 128)
         {
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
         /// <summary>
         ///     sbyte に変換する。
         /// </summary>
-        /// <returns>int値</returns>
+        /// <returns>変換した値</returns>
         public sbyte ToSByte() => (sbyte)RawValue;
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Implicit
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
         /// <summary>
         ///     sbyte -> Indent への暗黙的な型変換

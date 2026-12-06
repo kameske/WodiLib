@@ -7,95 +7,191 @@
 // ========================================
 
 using System;
-using System.ComponentModel;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・パーティ画像（特殊処理）
-    /// </summary>
-    [Serializable]
-    public class PartyGraphicSpecial : PartyGraphicBase
+    [Model(Description = "イベントコマンド・パーティ画像（特殊処理）")]
+    public partial class PartyGraphicSpecial
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Properties
 
-        /// <inheritdoc />
-        public override byte NumberVariableCount => 0x02;
+        #region public
 
-        /// <inheritdoc />
-        public override byte StringVariableCount => 0x00;
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => NumberVariableCount;
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        private PartyGraphicSpecialType subject = PartyGraphicSpecialType.PushCharactersFront;
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => StringVariableCount;
 
         /// <summary>特殊処理内容</summary>
-        /// <exception cref="PropertyNullException">nullをセットした場合</exception>
+        /// <exception cref="PropertyNullException">
+        ///     <see langword="null"/>をセットしようとした場合。
+        /// </exception>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "PartyGraphicSpecialType.PushCharactersFront")]
         public PartyGraphicSpecialType Subject
         {
-            get => subject;
+            [Pure] get => subject;
             set
             {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(Subject)));
-                subject = value;
-                NotifyPropertyChanged();
+                ThrowHelper.ValidatePropertyNotNull(value is null, nameof(Subject));
+
+                SetField(ref subject, value);
             }
         }
 
-        /// <summary>処理内容</summary>
-        protected override byte ExecCode
-        {
-            get => (byte) (Subject.Code + EventCommandConstant.PartyGraphic.ExecCode.Special);
-            set => Subject = PartyGraphicSpecialType.FromByte((byte) (value & 0xF0));
-        }
+        #endregion
 
-        /// <summary>処理対象数値変数指定フラグ（対象文字列指定のときfalse）</summary>
-        public override bool IsTargetingValue
-        {
-            get => false;
-            set { }
-        }
-
-        /// <summary>操作対象序列</summary>
-        protected override int TargetIndex
-        {
-            get => 0;
-            set { }
-        }
-
-        /// <summary>対象指定変数または対象ファイル名</summary>
-        protected override IntOrStr Target
-        {
-            get => 0;
-            set { }
-        }
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Method
+
+        #region Fields
+
+        private PartyGraphicSpecialType subject;
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Constructors
+
+        #region Required
 
         /// <summary>
-        /// イベントコマンド文字列の処理内容部分を生成する。
+        ///     コンストラクタ
         /// </summary>
-        /// <param name="resolver">名前解決クラスインスタンス</param>
-        /// <param name="type">イベント種別</param>
-        /// <param name="desc">付加情報</param>
-        /// <returns>イベントコマンド文字列の処理内容部分</returns>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandExecSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public PartyGraphicSpecial(IPartyGraphicSpecialSettings settings)
         {
-            return Subject.EventCommandSentence;
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Subject is null,
+                nameof(settings),
+                nameof(settings.Subject)
+            );
+
+            subject = settings.Subject;
+
+            PartyGraphicImpl = new PartyGraphicInternal(
+                settings.EventCommandCode,
+                isTargetingValue: false,
+                targetIndex: 0,
+                target: 0,
+                execCodeGetter: GetExecCode,
+                execCodeSetter: SetExecCode,
+                numberVariableCountGetter: () => NumberVariableCount,
+                stringVariableCountGetter: () => 0x00
+            );
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => 0x02,
+                stringVariableCountGetter: () => 0x00,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
         }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public PartyGraphicSpecial() : this(new PartyGraphicSpecialSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
+        {
+        }
+
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(IPartyGraphicSpecialSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && Subject == other.Subject
+                ;
+        }
+
+        #endregion
+
+        #region private
+
+        private byte GetExecCode()
+        {
+            return (byte)(Subject.Code + EventCommandConstant.PartyGraphic.ExecCode.Special);
+        }
+
+        private void SetExecCode(byte execCode)
+        {
+            Subject = PartyGraphicSpecialType.FromByte((byte)(execCode & 0xF0));
+        }
+
+        #endregion
+
+        #endregion
     }
 }

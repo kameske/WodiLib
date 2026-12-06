@@ -6,16 +6,20 @@
 // see LICENSE file
 // ========================================
 
-using System.ComponentModel;
+
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     キー入力コントロール
     /// </summary>
-    public class DeviceKeyInputControlType : TypeSafeEnum<DeviceKeyInputControlType>
+    [TypeSafeEnumJsonConvert]
+    public partial class DeviceKeyInputControlType : TypeSafeEnum<DeviceKeyInputControlType>
     {
         /// <summary>許可する</summary>
         public static readonly DeviceKeyInputControlType Allow;
@@ -23,36 +27,54 @@ namespace WodiLib.Event.EventCommand
         /// <summary>禁止する</summary>
         public static readonly DeviceKeyInputControlType Deny;
 
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<DeviceKeyInputControlType> AllItems => EnumItems.AllEnums;
+
         static DeviceKeyInputControlType()
         {
-            Allow = new DeviceKeyInputControlType(nameof(Allow), 0x00,
-                "許可する");
-            Deny = new DeviceKeyInputControlType(nameof(Deny), 0x01,
-                "禁止する");
+            Allow = new DeviceKeyInputControlType(
+                nameof(Allow),
+                0x00
+            );
+            Deny = new DeviceKeyInputControlType(
+                nameof(Deny),
+                0x01
+            );
         }
 
-        private DeviceKeyInputControlType(string id, byte code,
-            string eventCommandSentence) : base(id)
+        private DeviceKeyInputControlType(
+            string id,
+            byte code
+        ) : base(id)
         {
             Code = code;
-            EventCommandSentence = eventCommandSentence;
         }
 
         /// <summary>値</summary>
         public byte Code { get; }
-
-        /// <summary>イベントコマンド文</summary>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        internal string EventCommandSentence { get; }
 
         /// <summary>
         ///     バイト値からインスタンスを取得する。
         /// </summary>
         /// <param name="code">バイト値</param>
         /// <returns>インスタンス</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="code"/> が <see cref="DeviceKeyInputControlType"/> の値として不適切な場合。
+        /// </exception>
         public static DeviceKeyInputControlType FromByte(byte code)
         {
-            return AllItems.First(x => x.Code == code);
+            try
+            {
+                return AllItems.First(x => x.Code == code);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(DeviceKeyInputControlType), "バイト値")
+                );
+            }
         }
     }
 }

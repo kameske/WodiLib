@@ -6,16 +6,20 @@
 // see LICENSE file
 // ========================================
 
-using System.ComponentModel;
+
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     キー入力（マウス）取得対象
     /// </summary>
-    public class KeyInputMouseTarget : TypeSafeEnum<KeyInputMouseTarget>
+    [TypeSafeEnumJsonConvert]
+    public partial class KeyInputMouseTarget : TypeSafeEnum<KeyInputMouseTarget>
     {
         /// <summary>クリック状態</summary>
         public static readonly KeyInputMouseTarget ClickState;
@@ -29,40 +33,62 @@ namespace WodiLib.Event.EventCommand
         /// <summary>ホイール回転量</summary>
         public static readonly KeyInputMouseTarget WheelDelta;
 
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<KeyInputMouseTarget> AllItems => EnumItems.AllEnums;
+
         static KeyInputMouseTarget()
         {
-            ClickState = new KeyInputMouseTarget(nameof(ClickState), 0x00,
-                "");
-            MouseXPosition = new KeyInputMouseTarget(nameof(MouseXPosition), 0x01,
-                " Ｘ座標取得");
-            MouseYPosition = new KeyInputMouseTarget(nameof(MouseYPosition), 0x02,
-                " Ｙ座標取得");
-            WheelDelta = new KeyInputMouseTarget(nameof(WheelDelta), 0x03,
-                " ホイール回転取得");
+            ClickState = new KeyInputMouseTarget(
+                nameof(ClickState),
+                0x00
+            );
+            MouseXPosition = new KeyInputMouseTarget(
+                nameof(MouseXPosition),
+                0x01
+            );
+            MouseYPosition = new KeyInputMouseTarget(
+                nameof(MouseYPosition),
+                0x02
+            );
+            WheelDelta = new KeyInputMouseTarget(
+                nameof(WheelDelta),
+                0x03
+            );
         }
 
-        private KeyInputMouseTarget(string id, byte code,
-            string eventCommandSentence) : base(id)
+        private KeyInputMouseTarget(
+            string id,
+            byte code
+        ) : base(id)
         {
             Code = code;
-            EventCommandSentence = eventCommandSentence;
         }
 
         /// <summary>値</summary>
         public byte Code { get; }
-
-        /// <summary>イベントコマンド文</summary>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        internal string EventCommandSentence { get; }
 
         /// <summary>
         ///     バイト値からインスタンスを取得する。
         /// </summary>
         /// <param name="code">バイト値</param>
         /// <returns>インスタンス</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="code"/> が <see cref="KeyInputMouseTarget"/> の値として不適切な場合。
+        /// </exception>
         public static KeyInputMouseTarget FromByte(byte code)
         {
-            return AllItems.First(x => x.Code == code);
+            try
+            {
+                return AllItems.First(x => x.Code == code);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(KeyInputMouseTarget), "バイト値")
+                );
+            }
         }
     }
 }

@@ -6,17 +6,19 @@
 // see LICENSE file
 // ========================================
 
+using System;
+using System.Collections.Generic;
 using System.Linq;
-using WodiLib.Map;
-using WodiLib.Project;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     キャラエフェクト種別
     /// </summary>
-    public class CharaEffectType : TypeSafeEnum<CharaEffectType>
+    [TypeSafeEnumJsonConvert]
+    public partial class CharaEffectType : TypeSafeEnum<CharaEffectType>
     {
         /// <summary>フラッシュ</summary>
         public static readonly CharaEffectType Flush;
@@ -30,68 +32,62 @@ namespace WodiLib.Event.EventCommand
         /// <summary>点滅（自動フラッシュ）</summary>
         public static readonly CharaEffectType AutoFlush;
 
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<CharaEffectType> AllItems => EnumItems.AllEnums;
+
         static CharaEffectType()
         {
-            Flush = new CharaEffectType(nameof(Flush), 0x00,
-                "■キャラエフェクト：{0}[フラッシュ] R{1}/G{2}/B{3}  ({4})ﾌﾚｰﾑ");
-            Shake = new CharaEffectType(nameof(Shake), 0x10,
-                "■キャラエフェクト：{0}[シェイク] Xｼｪｲｸ {1} / Yｼｪｲｸ {2} / {3}回  ({4})ﾌﾚｰﾑ");
-            Flicker = new CharaEffectType(nameof(Flicker), 0x20,
-                "■キャラエフェクト：{0}[点滅A(明滅)] R{1}/G{2}/B{3}  ({4})ﾌﾚｰﾑ");
-            AutoFlush = new CharaEffectType(nameof(AutoFlush), 0x30,
-                "■キャラエフェクト：{0}[点滅B(自動ﾌﾗｯｼｭ)] R{1}/G{2}/B{3}  ({4})ﾌﾚｰﾑ");
+            Flush = new CharaEffectType(
+                nameof(Flush),
+                0x00
+            );
+            Shake = new CharaEffectType(
+                nameof(Shake),
+                0x10
+            );
+            Flicker = new CharaEffectType(
+                nameof(Flicker),
+                0x20
+            );
+            AutoFlush = new CharaEffectType(
+                nameof(AutoFlush),
+                0x30
+            );
         }
 
-        private CharaEffectType(string id, byte code,
-            string eventCommandSentenceFormat) : base(id)
+        private CharaEffectType(
+            string id,
+            byte code
+        ) : base(id)
         {
             Code = code;
-            EventCommandSentenceFormat = eventCommandSentenceFormat;
         }
 
         /// <summary>値</summary>
         public byte Code { get; }
-
-        /// <summary>イベントコマンドフォーマット</summary>
-        private string EventCommandSentenceFormat { get; }
-
-        /// <summary>
-        ///     イベントコマンド文文字列を取得する。
-        /// </summary>
-        /// <param name="resolver">名前解決クラスインスタンス</param>
-        /// <param name="type">イベント種別</param>
-        /// <param name="desc">付加情報</param>
-        /// <param name="characterId">キャラクターID</param>
-        /// <param name="numArg1">引数1（R値またはXシェイク値）</param>
-        /// <param name="numArg2">引数2（G値またはYシェイク値）</param>
-        /// <param name="numArg3">引数3（B値または回数）</param>
-        /// <param name="processTime">フレーム数</param>
-        /// <returns>イベントコマンド文字列</returns>
-        public string GetEventCommandSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc,
-            MapCharacterId characterId, int numArg1,
-            int numArg2, int numArg3, int processTime)
-        {
-            var eventSentence = resolver.GetCharacterName(characterId, type, desc);
-            var numArg1Sentence = resolver.GetNumericVariableAddressStringIfVariableAddress(numArg1, type, desc);
-            var numArg2Sentence = resolver.GetNumericVariableAddressStringIfVariableAddress(numArg2, type, desc);
-            var numArg3Sentence = resolver.GetNumericVariableAddressStringIfVariableAddress(numArg3, type, desc);
-            var processTimeSentence =
-                resolver.GetNumericVariableAddressStringIfVariableAddress(processTime, type, desc);
-
-            return string.Format(EventCommandSentenceFormat,
-                eventSentence, numArg1Sentence, numArg2Sentence, numArg3Sentence, processTimeSentence);
-        }
 
         /// <summary>
         ///     バイト値から種別インスタンスを取得する。
         /// </summary>
         /// <param name="src">コード値</param>
         /// <returns>インスタンス</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="src"/> が <see cref="CharaEffectType"/> の値として不適切な場合。
+        /// </exception>
         public static CharaEffectType FromByte(byte src)
         {
-            return AllItems.First(x => x.Code == src);
+            try
+            {
+                return AllItems.First(x => x.Code == src);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(src),
+                    src,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(CharaEffectType), "バイト値")
+                );
+            }
         }
     }
 }

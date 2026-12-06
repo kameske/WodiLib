@@ -7,41 +7,26 @@
 // ========================================
 
 using System;
-using System.ComponentModel;
-using WodiLib.Project;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 
-namespace WodiLib.Event.CharaMoveCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// 動作指定：下向き
-    /// </summary>
-    [Serializable]
-    public class LookDown : CharaMoveCommandBase
+    [Model(Description = "動作指定：下向き")]
+    public partial class LookDown
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Methods
 
-        private const string EventCommandSentenceFormat = "下向";
+        #region public
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        public override CharaMoveCommandCode CommandCode => CharaMoveCommandCode.LookDown;
-
-        /// <inheritdoc />
-        public override byte ValueLengthByte => 0x00;
-
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public override string GetEventCommandSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        [Obsolete("バージョンチェック処理・警告表示は処理を見直す")]
+        public void OutputVersionWarningLogIfNeed()
         {
-            return EventCommandSentenceFormat;
         }
+
+        #endregion
+
+        #endregion
     }
 }

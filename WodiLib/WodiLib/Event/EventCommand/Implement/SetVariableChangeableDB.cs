@@ -8,28 +8,25 @@
 
 using System;
 using System.ComponentModel;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・変数操作（可変DB）
-    /// </summary>
-    [Serializable]
-    public class SetVariableChangeableDB : SetVariableBase
+    [Model(Description = "イベントコマンド・変数操作（可変DB）")]
+    public partial class SetVariableChangeableDB
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Constants
+
+        #region public
 
         /// <summary>左辺（代入先）</summary>
-        public new static readonly int LeftSide = 1100000000;
+        public static readonly int LeftSide = 1100000000;
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #endregion
+
+        #region private
 
         private const byte FlgRoundMillion = 0x01;
         private const byte FlgCalcReal = 0x02;
@@ -39,23 +36,179 @@ namespace WodiLib.Event.EventCommand
         private const byte FlgNotReferRight2 = 0x08;
         private const byte FlgUseVariableXRight2 = 0x40;
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
+        #endregion
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
-        public override byte NumberVariableCount => 0x08;
+        #region Properties
 
-        /// <inheritdoc />
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => NumberVariableCount;
+
+        /// <summary>可変DBタイプ番号</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int CDBTypeNumber
+        {
+            [Pure] get => cDBTypeNumber;
+            set => SetField(ref cDBTypeNumber, value);
+        }
+
+        /// <summary>可変DBデータ番号</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int CDBDataNumber
+        {
+            [Pure] get => cDBDataNumber;
+            set => SetField(ref cDBDataNumber, value);
+        }
+
+        /// <summary>可変DB項目番号</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int CDBFieldNumber
+        {
+            [Pure] get => cDBFieldNumber;
+            set => SetField(ref cDBFieldNumber, value);
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Fields
+
+        private int cDBTypeNumber;
+        private int cDBDataNumber;
+        private int cDBFieldNumber;
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Constructors
+
+        #region Required
+
         /// <summary>
-        /// インデックスを指定して数値変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public SetVariableChangeableDB(ISetVariableChangeableDBSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+
+            cDBTypeNumber = settings.CDBTypeNumber;
+            cDBDataNumber = settings.CDBDataNumber;
+            cDBFieldNumber = settings.CDBFieldNumber;
+
+            SetVariableImpl = new SetVariableInternal(
+                new SetVariableInternalSettings
+                {
+                    LeftSide = LeftSide,
+                    AssignmentOperator = settings.AssignmentOperator,
+                    RightSide1 = settings.RightSide1,
+                    CalculateOperator = settings.CalculateOperator,
+                    RightSide2 = settings.RightSide2,
+                    IsRoundMillion = settings.IsRoundMillion,
+                    IsCalcReal = settings.IsCalcReal,
+                    IsUseVariableXLeft = settings.IsUseVariableXLeft,
+                    IsNotReferRight1 = settings.IsNotReferRight1,
+                    IsUseVariableXRight1 = settings.IsUseVariableXRight1,
+                    IsNotReferRight2 = settings.IsNotReferRight2,
+                    IsUseVariableXRight2 = settings.IsUseVariableXRight2,
+                    IsMultiTarget = settings.IsMultiTarget,
+                    OperationSeqValue = settings.OperationSeqValue,
+                }
+            );
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => 0x08,
+                stringVariableCountGetter: () => SetVariableImpl.StringVariableCount,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: SetVariableImpl.GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetVariableImpl.SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
+        }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(SetVariableImpl);
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public SetVariableChangeableDB() : this(new SetVariableChangeableDBSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <summary>
+        ///     インデックスを指定して数値変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
         /// </summary>
         /// <param name="index">[Range(0, 7)] インデックス</param>
         /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override int GetSafetyNumberVariable(int index)
+        [ImmutableMethod]
+        [Pure]
+        public int GetSafetyNumberVariable(int index)
         {
             switch (index)
             {
@@ -84,8 +237,8 @@ namespace WodiLib.Event.EventCommand
                         if (IsNotReferRight2) byte0 += FlgNotReferRight2;
                         if (IsUseVariableXRight2) byte0 += FlgUseVariableXRight2;
                     }
-                    var byte1 = (byte) (CalculateOperator.Code + AssignmentOperator.Code);
-                    return new byte[] {byte0, byte1, 0x00, 0x00}.ToInt32(Endian.Little);
+                    var byte1 = (byte)(CalculateOperator.Code + AssignmentOperator.Code);
+                    return new byte[] { byte0, byte1, 0x00, 0x00 }.ToInt32(Endian.Little);
                 }
 
                 case 5:
@@ -95,23 +248,26 @@ namespace WodiLib.Event.EventCommand
                     return CDBDataNumber;
 
                 case 7:
-                    return CDBItemNumber;
+                    return CDBFieldNumber;
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 0, 7, index));
+                        ErrorMessage.OutOfRange(nameof(index), 0, 7, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
+
         /// <summary>
-        /// 数値変数を設定する。
+        ///     数値変数を設定する。
         /// </summary>
         /// <param name="index">[Range(1, 7)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override void SetSafetyNumberVariable(int index, int value)
+        public void SetSafetyNumberVariable(int index, int value)
         {
             switch (index)
             {
@@ -138,8 +294,8 @@ namespace WodiLib.Event.EventCommand
                     IsNotReferRight2 = (bytes[0] & FlgNotReferRight2) != 0;
                     IsUseVariableXRight2 = (bytes[0] & FlgUseVariableXRight2) != 0;
 
-                    CalculateOperator = CalculateOperator.FromByte((byte) (bytes[1] & 0xF0));
-                    AssignmentOperator = NumberAssignmentOperator.FromByte((byte) (bytes[1] & 0x0F));
+                    CalculateOperator = CalculateOperator.FromByte((byte)(bytes[1] & 0xF0));
+                    AssignmentOperator = NumberAssignmentOperator.FromByte((byte)(bytes[1] & 0x0F));
                     return;
                 }
 
@@ -152,69 +308,53 @@ namespace WodiLib.Event.EventCommand
                     return;
 
                 case 7:
-                    CDBItemNumber = value;
+                    CDBFieldNumber = value;
                     return;
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 1, 7, index));
+                        ErrorMessage.OutOfRange(nameof(index), 1, 7, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeLeftSideStr(EventCommandSentenceResolver resolver,
-            EventCommandSentenceType type, EventCommandSentenceResolveDesc? desc)
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
         {
-            var leftSideStr = resolver.GetDatabaseCommandSentenceForSetVariable(CDBTypeNumber,
-                CDBDataNumber, CDBItemNumber, type, desc);
-
-            if (IsUseVariableXLeft) leftSideStr = $"V[{leftSideStr}]";
-
-            return leftSideStr;
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        private int cDBTypeNumber;
-
-        /// <summary>可変DBタイプ番号</summary>
-        public int CDBTypeNumber
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(ISetVariableChangeableDBSettings? other)
         {
-            get => cDBTypeNumber;
-            set
-            {
-                cDBTypeNumber = value;
-                NotifyPropertyChanged();
-            }
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && AssignmentOperator == other.AssignmentOperator
+                   && RightSide1 == other.RightSide1
+                   && CalculateOperator == other.CalculateOperator
+                   && RightSide2 == other.RightSide2
+                   && IsRoundMillion == other.IsRoundMillion
+                   && IsCalcReal == other.IsCalcReal
+                   && IsUseVariableXLeft == other.IsUseVariableXLeft
+                   && IsNotReferRight1 == other.IsNotReferRight1
+                   && IsUseVariableXRight1 == other.IsUseVariableXRight1
+                   && IsNotReferRight2 == other.IsNotReferRight2
+                   && IsUseVariableXRight2 == other.IsUseVariableXRight2
+                   && IsMultiTarget == other.IsMultiTarget
+                   && OperationSeqValue == other.OperationSeqValue
+                   && CDBTypeNumber == other.CDBTypeNumber
+                   && CDBDataNumber == other.CDBDataNumber
+                   && CDBFieldNumber == other.CDBFieldNumber
+                ;
         }
 
-        private int cDBDataNumber;
+        #endregion
 
-        /// <summary>可変DBデータ番号</summary>
-        public int CDBDataNumber
-        {
-            get => cDBDataNumber;
-            set
-            {
-                cDBDataNumber = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private int cDBItemNumber;
-
-        /// <summary>可変DB項目番号</summary>
-        public int CDBItemNumber
-        {
-            get => cDBItemNumber;
-            set
-            {
-                cDBItemNumber = value;
-                NotifyPropertyChanged();
-            }
-        }
+        #endregion
     }
 }

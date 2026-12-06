@@ -7,55 +7,23 @@
 // ========================================
 
 using System;
-using System.ComponentModel;
-using WodiLib.Project;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 using WodiLib.Sys.Cmn;
 
-namespace WodiLib.Event.CharaMoveCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// 動作指定：パターン5に変更
-    /// </summary>
-    [Serializable]
-    public class ChangePatternFifth : CharaMoveCommandBase
+    [Model(Description = "動作指定：パターン5に変更")]
+    public partial class ChangePatternFifth
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Methods
 
-        private const string EventCommandSentenceFormat = "パターン5に変更";
+        #region public
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        public override CharaMoveCommandCode CommandCode => CharaMoveCommandCode.ChangePatternFifth;
-
-        /// <inheritdoc />
-        public override byte ValueLengthByte => 0x00;
-
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public override string GetEventCommandSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
-        {
-            return EventCommandSentenceFormat;
-        }
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     VersionCheck
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        /// <summary>
-        /// VersionConfigにセットされたバージョンとイベントコマンドの内容を確認し、
-        /// イベントコマンドの内容が設定バージョンに対応していないものであれば警告ログを出力する。
-        /// </summary>
-        public override void OutputVersionWarningLogIfNeed()
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        [Obsolete("バージョンチェック処理・警告表示は処理を見直す")]
+        public void OutputVersionWarningLogIfNeed()
         {
             if (VersionConfig.IsUnderVersion(WoditorVersion.Ver2_10))
             {
@@ -63,14 +31,28 @@ namespace WodiLib.Event.CharaMoveCommand
             }
         }
 
+        #endregion
+
+        #region private
+
         /// <summary>
-        /// 設定バージョン = 2.10未満 の場合の警告
+        ///     設定バージョン = 2.10未満 の場合の警告
         /// </summary>
+        [Obsolete("バージョンチェック処理・警告表示は処理を見直す")]
         private void OutputVersionWarningLogIfNeed_UnderVer2_10()
         {
-            WodiLibLogger.Warning(VersionWarningMessage.NotUnderInCharaMoveCommand($"{nameof(ChangePatternFifth)}",
-                VersionConfig.GetConfigWoditorVersion(),
-                WoditorVersion.Ver2_10));
+            WodiLibLogger.GetInstance()
+                .Warning(
+                    VersionWarningMessage.NotUnderInCharaMoveCommand(
+                        $"{nameof(ChangePatternFifth)}",
+                        VersionConfig.GetConfigWoditorVersion(),
+                        WoditorVersion.Ver2_10
+                    )
+                );
         }
+
+        #endregion
+
+        #endregion
     }
 }

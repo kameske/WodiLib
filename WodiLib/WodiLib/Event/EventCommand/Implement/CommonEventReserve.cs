@@ -7,133 +7,227 @@
 // ========================================
 
 using System;
-using WodiLib.Cmn;
-using WodiLib.Common;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・コモンイベント予約
-    /// </summary>
-    [Serializable]
-    public class CommonEventReserve : CallCommonEventBase
+    [Model(Description = "イベントコマンド・コモンイベント予約")]
+    public partial class CommonEventReserve
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Properties
 
-        private const string EventCommandSentenceFormatCallById
-            = "■次イベントの予約： {2}コモン{0}：[ {1} ]";
-
-        private const string EventCommandSentenceRelativeId = "[このｺﾓﾝから{0}]  ";
-
-        private const string EventCommandSentenceFormatCallByVariableAddress
-            = "■次イベントの予約： 変数[{0}]のEv";
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        public override EventCommandCode EventCommandCode => EventCommandCode.CommonEventReserve;
-
-        /// <inheritdoc />
-        protected override EventCommandColorSet EventCommandColorSet
-            => EventCommandColorSet.YellowGreen;
-
-        /// <inheritdoc />
-        protected override string MakeEventCommandMainSentenceInner(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc, string argsCommandString,
-            string returnVarString)
-        {
-            if (desc is null)
-                throw new ArgumentNullException(
-                    ErrorMessage.NotNull(nameof(desc)));
-
-            return EventId.IsVariableAddressSimpleCheck()
-                ? MakeEventCommandMainSentenceCallByVariableAddress(resolver, type, desc)
-                : MakeEventCommandMainSentenceCallById(resolver, type, desc);
-        }
-
-        private string MakeEventCommandMainSentenceCallById(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc desc)
-        {
-            var correctEventId = resolver.GetCorrectEventIdByRelativeId(EventId, desc.CommonEventId, type);
-
-            var getEventNameResult = TryGetEventName(resolver, type, desc, correctEventId);
-            var eventName = getEventNameResult.Item1
-                ? getEventNameResult.Item2
-                : string.Empty;
-
-            var relativeStr = string.Empty;
-            if (CommonEventId.CommonEventRelativeOffset_Min <= EventId &&
-                EventId <= CommonEventId.CommonEventRelativeOffset_Max)
-            {
-                var difference = EventId - CommonEventId.CommonEventRelativeOffset;
-                var differenceStr = difference >= 0
-                    ? $"+{difference}"
-                    : difference.ToString();
-                relativeStr = string.Format(EventCommandSentenceRelativeId, differenceStr);
-            }
-
-            return string.Format(EventCommandSentenceFormatCallById,
-                correctEventId, eventName, relativeStr);
-        }
-
-        private string MakeEventCommandMainSentenceCallByVariableAddress(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
-        {
-            var idStr = resolver.GetNumericVariableAddressStringIfVariableAddress(EventId, type, desc);
-
-            return string.Format(EventCommandSentenceFormatCallByVariableAddress,
-                idStr);
-        }
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region public
 
         /// <summary>イベントID</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
         public int EventId
         {
-            get => EventIdOrName.ToInt();
-            set
-            {
-                EventIdOrName = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => CallCommonEventImpl.EventIdOrName.ToInt();
+            set => CallCommonEventImpl.EventIdOrName = value;
         }
 
-        /// <inheritdoc />
-        /// <summary>イベント文字列指定フラグ</summary>
-        protected override bool IsOrderByString => false;
+        #endregion
+
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Method
+
+        #region Fields
+
+        /// <summary>変更通知の判定用に保持する、直前の EventId</summary>
+        private int lastNotifiedEventId;
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        private (bool, string) TryGetEventName(EventCommandSentenceResolver resolver,
-            EventCommandSentenceType type, EventCommandSentenceResolveDesc? desc,
-            int correctId)
+        #region Constructors
+
+        #region Required
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public CommonEventReserve(ICommonEventReserveSettings settings)
         {
-            if (EventId.IsMapEventId())
-            {
-                return resolver.GetMapEventIdStrByNumericEventId(EventId, type, desc);
-            }
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.StringArg1 is null,
+                nameof(settings),
+                nameof(settings.StringArg1)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.StringArg2 is null,
+                nameof(settings),
+                nameof(settings.StringArg2)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.StringArg3 is null,
+                nameof(settings),
+                nameof(settings.StringArg3)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.StringArg4 is null,
+                nameof(settings),
+                nameof(settings.StringArg4)
+            );
 
-            if (EventId.IsVariableAddressSimpleCheck())
+            CallCommonEventImpl = new CallCommonEventInternal(
+                settings.EventCommandCode,
+                isOrderByString: false
+            )
             {
-                var result = resolver.GetNumericVariableAddressString(EventId, type, desc);
-                return (true, result);
-            }
+                EventIdOrName = settings.EventId,
+                Page = settings.Page,
+                IsGetReturnValue = settings.IsGetReturnValue,
+                ResultOutputAddress = settings.ResultOutputAddress,
+                IntArgValue = settings.IntArgValue,
+                StrArgValue = settings.StrArgValue,
+                IntArg1 = settings.IntArg1,
+                IntArg2 = settings.IntArg2,
+                IntArg3 = settings.IntArg3,
+                IntArg4 = settings.IntArg4,
+                IntArg5 = settings.IntArg5,
+                StringArg1 = settings.StringArg1,
+                StringArg2 = settings.StringArg2,
+                StringArg3 = settings.StringArg3,
+                StringArg4 = settings.StringArg4,
+                StringArg5 = settings.StringArg5,
+            };
 
-            return resolver.GetCommonEventName(correctId);
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: CallCommonEventImpl.GetNumberVariableCount,
+                stringVariableCountGetter: CallCommonEventImpl.GetStringVariableCount,
+                safetyNumberVariableGetter: CallCommonEventImpl.GetSafetyNumberVariable,
+                safetyStringVariableGetter: CallCommonEventImpl.GetSafetyStringVariable,
+                safetyNumberVariableSetter: CallCommonEventImpl.SetSafetyNumberVariable,
+                safetyStringVariableSetter: CallCommonEventImpl.SetSafetyStringVariable
+            );
+
+            lastNotifiedEventId = CallCommonEventImpl.EventIdOrName.ToInt();
+
+            PropagatePropertyChangeEvent();
         }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(
+                CallCommonEventImpl,
+                (_, propertyName) => propertyName switch
+                {
+                    nameof(CallCommonEventInternal.EventIdOrName) => GetEventIdChangedPropertyNames(),
+                    _ => new[] { propertyName },
+                }
+            );
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public CommonEventReserve() : this(new CommonEventReserveSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
+        {
+        }
+
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(ICommonEventReserveSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && EventId == other.EventId
+                   && Page == other.Page
+                   && IsGetReturnValue == other.IsGetReturnValue
+                   && ResultOutputAddress == other.ResultOutputAddress
+                   && IntArgValue == other.IntArgValue
+                   && StrArgValue == other.StrArgValue
+                   && (IntArgValue < 1 || IntArg1 == other.IntArg1)
+                   && (IntArgValue < 2 || IntArg2 == other.IntArg2)
+                   && (IntArgValue < 3 || IntArg3 == other.IntArg3)
+                   && (IntArgValue < 4 || IntArg4 == other.IntArg4)
+                   && (IntArgValue < 5 || IntArg5 == other.IntArg5)
+                   && (StrArgValue < 1 || StringArg1 == other.StringArg1)
+                   && (StrArgValue < 2 || StringArg2 == other.StringArg2)
+                   && (StrArgValue < 3 || StringArg3 == other.StringArg3)
+                   && (StrArgValue < 4 || StringArg4 == other.StringArg4)
+                   && (StrArgValue < 5 || StringArg5 == other.StringArg5)
+                ;
+        }
+
+        #endregion
+
+        #region private
+
+        /// <summary>
+        ///     イベントID（数値部分）が変化した場合のみ、EventId の変更通知対象を返す。
+        /// </summary>
+        /// <returns>変更通知対象のプロパティ名</returns>
+        private string[] GetEventIdChangedPropertyNames()
+        {
+            var current = CallCommonEventImpl.EventIdOrName.ToInt();
+            if (current == lastNotifiedEventId) return System.Array.Empty<string>();
+
+            lastNotifiedEventId = current;
+            return new[] { nameof(EventId) };
+        }
+
+        #endregion
+
+        #endregion
     }
 }

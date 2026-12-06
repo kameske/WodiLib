@@ -6,15 +6,19 @@
 // see LICENSE file
 // ========================================
 
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.CharaMoveCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     動作指定コマンドコード
     /// </summary>
-    public class CharaMoveCommandCode : TypeSafeEnum<CharaMoveCommandCode>
+    [TypeSafeEnumJsonConvert]
+    public partial class CharaMoveCommandCode : TypeSafeEnum<CharaMoveCommandCode>
     {
         /// <summary>下に移動 </summary>
         public static readonly CharaMoveCommandCode MoveDown;
@@ -187,6 +191,9 @@ namespace WodiLib.Event.CharaMoveCommand
         /// <summary>ウェイト </summary>
         public static readonly CharaMoveCommandCode Wait;
 
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<CharaMoveCommandCode> AllItems => EnumItems.AllEnums;
+
         /// <summary>値</summary>
         public byte Code { get; }
 
@@ -257,13 +264,27 @@ namespace WodiLib.Event.CharaMoveCommand
         }
 
         /// <summary>
-        ///     バイト値からインスタンスを取得する。
+        ///     DBデータ種別設定コードからオブジェクトを取得する。
         /// </summary>
-        /// <param name="code">バイト値</param>
+        /// <param name="code">引数特殊指定値</param>
         /// <returns>インスタンス</returns>
-        public static CharaMoveCommandCode FromByte(byte code)
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     存在しない値の場合。
+        /// </exception>
+        public static CharaMoveCommandCode FromCode(byte code)
         {
-            return AllItems.First(x => x.Code == code);
+            try
+            {
+                return AllItems.First(x => x.Code == code);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(CharaMoveCommandCode), "コード値")
+                );
+            }
         }
     }
 }

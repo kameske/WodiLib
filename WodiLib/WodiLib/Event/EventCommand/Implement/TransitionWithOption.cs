@@ -8,64 +8,180 @@
 
 using System;
 using System.ComponentModel;
-using WodiLib.Cmn;
-using WodiLib.Database;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・オプション指定トランジション
-    /// </summary>
-    [Serializable]
-    public class TransitionWithOption : EventCommandBase
+    [Model(Description = "イベントコマンド・オプション指定トランジション")]
+    public partial class TransitionWithOption
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Constants
 
-        private const string EventCommandSentenceFormat
-            = "■ﾄﾗﾝｼﾞｼｮﾝﾀｲﾌﾟ指定： [{0}] {1}ﾌﾚｰﾑ{2}";
+        #region private
 
-        private const string EventCommandSentenceFormatInstant = "瞬間表示";
-        private const string EventCommandSentenceFormatEtc = "{0}：{1}";
+        private const byte FlgWait = 0x01;
 
-        private const string EventCommandSentenceHasWait = "（ｳｪｲﾄ有り）";
-        private const string EventCommandSentenceNonWait = "";
+        #endregion
 
-        private const int TransitionInstantId = -1;
-
-        private static readonly TypeId TransitionTypeId = 11;
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
+
+        #region Properties
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => NumberVariableCount;
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => StringVariableCount;
+
+        /// <summary>トランジション</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int TransitionId
+        {
+            [Pure] get => transitionId;
+            set => SetField(ref transitionId, value);
+        }
+
+        /// <summary>フェード時間</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int FadeTime
+        {
+            [Pure] get => fadeTime;
+            set => SetField(ref fadeTime, value);
+        }
+
+        /// <summary>完了までウェイト</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
+        public bool IsWaitForComplete
+        {
+            [Pure] get => isWaitForComplete;
+            set => SetField(ref isWaitForComplete, value);
+        }
+
+        #endregion
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
-        public override EventCommandCode EventCommandCode => EventCommandCode.TransitionWithOption;
+        #region Fields
 
-        /// <inheritdoc />
-        public override byte NumberVariableCount => 0x03;
+        private int transitionId;
 
-        /// <inheritdoc />
-        public override byte StringVariableCount => 0x00;
+        private int fadeTime;
 
-        /// <inheritdoc />
-        protected override EventCommandColorSet EventCommandColorSet
-            => EventCommandColorSet.Black;
+        private bool isWaitForComplete;
 
-        /// <inheritdoc />
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Constructors
+
+        #region Required
+
         /// <summary>
-        /// インデックスを指定して数値変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public TransitionWithOption(ITransitionWithOptionSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+
+            transitionId = settings.TransitionId;
+            fadeTime = settings.FadeTime;
+            isWaitForComplete = settings.IsWaitForComplete;
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => 0x03,
+                stringVariableCountGetter: () => 0x00,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
+        }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public TransitionWithOption() : this(new TransitionWithOptionSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <summary>
+        ///     インデックスを指定して数値変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
         /// </summary>
         /// <param name="index">[Range(0, 2)] インデックス</param>
         /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override int GetSafetyNumberVariable(int index)
+        [ImmutableMethod]
+        [Pure]
+        public int GetSafetyNumberVariable(int index)
         {
             switch (index)
             {
@@ -77,26 +193,43 @@ namespace WodiLib.Event.EventCommand
 
                 case 2:
                 {
-                    var bytes = FadeTime.ToBytes(Endian.Environment);
+                    var bytes = FadeTime.ToBytes(Endian.Little);
                     if (IsWaitForComplete) bytes[2] = FlgWait;
                     return bytes.ToInt32(Endian.Little);
                 }
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 0, 2, index));
+                        ErrorMessage.OutOfRange(nameof(index), 0, 2, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
         /// <summary>
-        /// 数値変数を設定する。
+        ///     インデックスを指定して文字列変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        /// </summary>
+        /// <param name="index">[Range(-, -)] インデックス</param>
+        /// <returns>インデックスに対応した値</returns>
+        /// <exception cref="ArgumentOutOfRangeException">常に。</exception>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        [ImmutableMethod]
+        [Pure]
+        public string GetSafetyStringVariable(int index)
+        {
+            throw new ArgumentOutOfRangeException();
+        }
+
+        /// <summary>
+        ///     数値変数を設定する。
         /// </summary>
         /// <param name="index">[Range(1, 2)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override void SetSafetyNumberVariable(int index, int value)
+        public void SetSafetyNumberVariable(int index, int value)
         {
             switch (index)
             {
@@ -106,7 +239,7 @@ namespace WodiLib.Event.EventCommand
 
                 case 2:
                 {
-                    var bytes = value.ToBytes(Endian.Environment);
+                    var bytes = value.ToBytes(Endian.Little);
                     IsWaitForComplete = (bytes[2] & FlgWait) != 0;
                     bytes[2] = bytes[3] = 0;
                     FadeTime = bytes.ToInt32(Endian.Little);
@@ -115,114 +248,47 @@ namespace WodiLib.Event.EventCommand
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 1, 2, index));
+                        ErrorMessage.OutOfRange(nameof(index), 1, 2, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
         /// <summary>
-        /// インデックスを指定して文字列変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     文字列変数を設定する。
         /// </summary>
-        /// <param name="index">[Range(0, -)] インデックス</param>
-        /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">常に</exception>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public override string GetSafetyStringVariable(int index)
-        {
-            throw new ArgumentOutOfRangeException();
-        }
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 文字列変数を設定する。
-        /// </summary>
-        /// <param name="index">[Range(0, -)] インデックス</param>
+        /// <param name="index">[Range(-, -)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">常に</exception>
+        /// <exception cref="ArgumentOutOfRangeException">常に。</exception>
         [EditorBrowsable(EditorBrowsableState.Never)]
-        public override void SetSafetyStringVariable(int index, string value)
+        public void SetSafetyStringVariable(int index, string value)
         {
             throw new ArgumentOutOfRangeException();
         }
 
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandMainSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
         {
-            var targetStr = MakeEventCommandTargetSentence(resolver);
-            var waitStr = IsWaitForComplete
-                ? EventCommandSentenceHasWait
-                : EventCommandSentenceNonWait;
-
-            return string.Format(EventCommandSentenceFormat,
-                targetStr, FadeTime.ToString(), waitStr);
         }
 
-        private string MakeEventCommandTargetSentence(
-            EventCommandSentenceResolver resolver)
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(ITransitionWithOptionSettings? other)
         {
-            if (TransitionId == TransitionInstantId) return EventCommandSentenceFormatInstant;
-
-            var (isFound, name) = resolver.GetDatabaseDataName(DBKind.System, TransitionTypeId, TransitionId);
-
-            var nameStr = isFound && !TransitionId.IsVariableAddressSimpleCheck()
-                ? name
-                : EventCommandSentenceResolver_Database_Basic.DatabaseDataNotFound;
-
-            return string.Format(EventCommandSentenceFormatEtc,
-                TransitionId.ToString(), nameStr);
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && TransitionId == other.TransitionId
+                   && FadeTime == other.FadeTime
+                   && IsWaitForComplete == other.IsWaitForComplete
+                ;
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #endregion
 
-        private int transitionId;
-
-        /// <summary>トランジション</summary>
-        public int TransitionId
-        {
-            get => transitionId;
-            set
-            {
-                transitionId = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private int fadeTime;
-
-        /// <summary>フェード時間</summary>
-        public int FadeTime
-        {
-            get => fadeTime;
-            set
-            {
-                fadeTime = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private bool isWaitForComplete;
-
-        /// <summary>完了までウェイト</summary>
-        public bool IsWaitForComplete
-        {
-            get => isWaitForComplete;
-            set
-            {
-                isWaitForComplete = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        private const byte FlgWait = 0x01;
+        #endregion
     }
 }

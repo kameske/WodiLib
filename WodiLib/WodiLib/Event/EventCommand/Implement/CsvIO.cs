@@ -8,304 +8,303 @@
 
 using System;
 using System.ComponentModel;
+using System.Diagnostics.Contracts;
 using WodiLib.Database;
-using WodiLib.Project;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 using WodiLib.Sys.Cmn;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・CSV入出力
-    /// </summary>
-    [Serializable]
-    public class CsvIO : DBManagementBase
+    [Model(Description = "イベントコマンド・CSV入出力")]
+    public partial class CsvIO
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Properties
 
-        private const string EventCommandSentenceFormatRead
-            = "■CSVﾌｧｲﾙからDBに読込:  ﾌｧｲﾙ \"{0}\"  →  {1} から [{2} データ]";
-
-        private const string EventCommandSentenceFormatWrite
-            = "■DBからCSVﾌｧｲﾙに保存:  {1} から [{2} データ]  →  ﾌｧｲﾙ \"{0}\"";
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        public override byte NumberVariableCount => 0x06;
-
-        /// <inheritdoc />
-        public override byte StringVariableCount => 0x04;
-
-        /// <inheritdoc />
-        public override EventCommandCode EventCommandCode => EventCommandCode.CsvIO;
-
-        /// <inheritdoc />
-        protected override EventCommandColorSet EventCommandColorSet
-            => EventCommandColorSet.Black;
-
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandMainSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
-        {
-            if (desc is null)
-                throw new ArgumentNullException(
-                    ErrorMessage.NotNull(nameof(desc)));
-
-            var dbDesc = MakeCommonEventSentenceResolveDatabaseDesc();
-            var dbStr = resolver.GetDatabaseCommandSentenceForCsvIo(dbDesc, type, desc);
-
-            if (Mode == CsvIOMode.Input)
-            {
-                return string.Format(EventCommandSentenceFormatRead,
-                    FileName, dbStr, ItemLength);
-            }
-
-            if (Mode == CsvIOMode.Output)
-            {
-                return string.Format(EventCommandSentenceFormatWrite,
-                    FileName, dbStr, ItemLength);
-            }
-
-            // 通常ここへは来ない
-            throw new InvalidOperationException();
-        }
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        private CommonEventSentenceResolveDatabaseDesc MakeCommonEventSentenceResolveDatabaseDesc()
-        {
-            var dbDesc = new CommonEventSentenceResolveDatabaseDesc()
-                .SetDbKind(DBKind);
-
-            if (IsTypeIdUseStr) dbDesc.SetTypeName(DBTypeId.ToStr());
-            else dbDesc.SetTypeId(DBTypeId.ToInt());
-
-            if (IsDataIdUseStr) dbDesc.SetDataName(DBDataId.ToStr());
-            else dbDesc.SetDataId(DBDataId.ToInt());
-
-            return dbDesc;
-        }
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region public
 
         /// <summary>DB種別</summary>
-        /// <exception cref="PropertyNullException">nullをセットした場合</exception>
-        public DBKind DBKind
+        /// <exception cref="PropertyNullException">
+        ///     <see langword="null"/>をセットしようとした場合。
+        /// </exception>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "WodiLib.Database.DatabaseKind.Changeable")]
+        public DatabaseKind DatabaseKind
         {
-            get => _DBKind;
-            set
-            {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(DBKind)));
-                _DBKind = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => DBManagementImpl.DatabaseKind;
+            set => DBManagementImpl.DatabaseKind = value;
         }
 
         /// <summary>タイプID</summary>
-        /// <exception cref="PropertyNullException">nullまたはStrOrInt.Noneをセットした場合</exception>
-        public IntOrStr DBTypeId
+        /// <exception cref="PropertyNullException">
+        ///     <see langword="null"/> または IntOrStr.None をセットしようとした場合。
+        /// </exception>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public IntOrStr TypeId
         {
-            get => IsTypeIdUseStr ? (IntOrStr) _DBTypeId.ToStr() : _DBTypeId.ToInt();
-            set
-            {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(DBTypeId)));
-                if (value.InstanceIntOrStrType == IntOrStrType.None)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(DBTypeId)));
-                _DBTypeId.Merge(value);
-                NotifyPropertyChanged();
-            }
+            [Pure] get => DBManagementImpl.TypeId;
+            set => DBManagementImpl.TypeId = value;
         }
 
         /// <summary>データID</summary>
-        /// <exception cref="PropertyNullException">nullまたはStrOrInt.Noneをセットした場合</exception>
-        public IntOrStr DBDataId
+        /// <exception cref="PropertyNullException">
+        ///     <see langword="null"/> または IntOrStr.None をセットしようとした場合。
+        /// </exception>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public IntOrStr DataId
         {
-            get => IsDataIdUseStr ? (IntOrStr) _DBDataId.ToStr() : _DBDataId.ToInt();
-            set
-            {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(DBDataId)));
-                if (value.InstanceIntOrStrType == IntOrStrType.None)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(DBDataId)));
-                _DBDataId.Merge(value);
-                NotifyPropertyChanged();
-            }
+            [Pure] get => DBManagementImpl.DataId;
+            set => DBManagementImpl.DataId = value;
         }
 
-        /// <summary>
-        /// <para>項目ID</para>
-        /// <para>通常は設定しないが、ウディタ上で指定した値があれば設定する。</para>
-        /// </summary>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public int DBItemIndex
-        {
-            get => _DBItemId.ToInt();
-            set
-            {
-                _DBItemId = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private IntOrStr _dBItemId = 0;
-
-        /// <inheritdoc />
         /// <summary>項目ID</summary>
-        protected override IntOrStr _DBItemId
+        /// <remarks>
+        ///     通常は設定しないが、ウディタ上で指定した値があれば設定する。
+        /// </remarks>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int FieldNumber
         {
-            get => _dBItemId;
-            set
-            {
-                _dBItemId = value;
-                NotifyPropertyChanged(nameof(DBItemIndex));
-            }
+            [Pure] get => DBManagementImpl.FieldId.ToInt();
+            set => DBManagementImpl.FieldId = value;
         }
-
-        private CsvIOMode mode = CsvIOMode.Input;
 
         /// <summary>CSV入出力モード</summary>
-        /// <exception cref="PropertyNullException">nullをセットした場合</exception>
+        /// <exception cref="PropertyNullException">
+        ///     <see langword="null"/>をセットしようとした場合。
+        /// </exception>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "CsvIOMode.Input")]
         public CsvIOMode Mode
         {
-            get => mode;
+            [Pure] get => mode;
             set
             {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(Mode)));
-                mode = value;
-                NotifyPropertyChanged();
+                ThrowHelper.ValidatePropertyNotNull(value is null, nameof(Mode));
+
+                SetField(ref mode, value);
+                DBManagementImpl.IoMode = mode.Code;
             }
         }
-
-        private int itemLength;
-
-        /// <summary>出力/入力データ数</summary>
-        public int ItemLength
-        {
-            get => itemLength;
-            set
-            {
-                itemLength = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private string fileName = "";
 
         /// <summary>出力/入力ファイル名</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "\"\"")]
         public string FileName
         {
-            get => fileName;
+            [Pure] get => fileName;
             set
             {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(FileName)));
-                fileName = value;
-                NotifyPropertyChanged();
+                ThrowHelper.ValidatePropertyNotNull(value is null, nameof(FileName));
+
+                SetField(ref fileName, value);
             }
         }
 
         /// <summary>タイプID文字列指定フラグ</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
         public bool IsTypeIdUseStr
         {
-            get => _IsTypeIdUseStr;
-            set
-            {
-                _IsTypeIdUseStr = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => DBManagementImpl.IsTypeIdUseStr;
+            set => DBManagementImpl.IsTypeIdUseStr = value;
         }
 
         /// <summary>データID文字列指定フラグ</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
         public bool IsDataIdUseStr
         {
-            get => _IsDataIdUseStr;
-            set
-            {
-                _IsDataIdUseStr = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => DBManagementImpl.IsDataIdUseStr;
+            set => DBManagementImpl.IsDataIdUseStr = value;
         }
 
-        /// <inheritdoc />
-        /// <summary>項目ID文字列指定フラグ</summary>
-        protected override bool _IsItemIdUseStr
+        /// <summary>出力/入力データ数</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int ItemLength
         {
-            get => false;
-            set { }
+            [Pure] get => itemLength;
+            set => SetField(ref itemLength, value);
         }
 
-        /// <inheritdoc />
-        /// <summary>入出力値または代入先</summary>
-        protected override int _NumValue
-        {
-            get => ItemLength;
-            set => ItemLength = value;
-        }
+        #endregion
 
-        /// <inheritdoc />
-        /// <summary>代入文字列またはCSVファイル名</summary>
-        protected override string _StrValue
-        {
-            get => FileName;
-            set => FileName = value;
-        }
-
-        /// <inheritdoc />
-        /// <summary>右辺内容コード</summary>
-        protected override byte LeftSideCode
-        {
-            get => 0;
-            set { }
-        }
-
-        /// <inheritdoc />
-        /// <summary>読み書きモード</summary>
-        protected override byte ioMode
-        {
-            get => Mode.Code;
-            set => Mode = CsvIOMode.FromByte(value);
-        }
-
-        /// <inheritdoc />
-        /// <summary>代入演算子コード</summary>
-        protected override byte NumberAssignOperationCode
-        {
-            get => 0;
-            set { }
-        }
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     VersionCheck
+
+        #region Fields
+
+        private CsvIOMode mode;
+        private int itemLength;
+        private string fileName;
+
+        /// <summary>最後に通知した項目番号</summary>
+        private int lastNotifiedFieldNumber;
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
+        #region Constructors
+
+        #region Required
+
         /// <summary>
-        /// VersionConfigにセットされたバージョンとイベントコマンドの内容を確認し、
-        /// イベントコマンドの内容が設定バージョンに対応していないものであれば警告ログを出力する。
+        ///     コンストラクタ
         /// </summary>
-        public override void OutputVersionWarningLogIfNeed()
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public CsvIO(ICsvIOSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Mode is null,
+                nameof(settings),
+                nameof(settings.Mode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.TypeId is null,
+                nameof(settings),
+                nameof(settings.TypeId)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.DataId is null,
+                nameof(settings),
+                nameof(settings.DataId)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.FileName is null,
+                nameof(settings),
+                nameof(settings.FileName)
+            );
+
+            DBManagementImpl = new DBManagementInternal(
+                new DBManagementInternalSettings
+                {
+                    EventCommandCode = settings.EventCommandCode,
+                    DatabaseKind = settings.DatabaseKind,
+                    TypeId = settings.TypeId,
+                    DataId = settings.DataId,
+                    FieldId = settings.FieldNumber,
+                    IsTypeIdUseStr = settings.IsTypeIdUseStr,
+                    IsDataIdUseStr = settings.IsDataIdUseStr,
+                    IsFieldIdUseStr = false,
+                    // LeftSideCodeGetter = ,
+                    // LeftSideCodeSetter = ,
+                    NumValueGetter = () => ItemLength,
+                    NumValueSetter = v => ItemLength = v,
+                    StrValueGetter = () => FileName,
+                    StrValueSetter = v => FileName = v,
+                    IoModeGetter = () => Mode.Code,
+                    IoModeSetter = v => Mode = CsvIOMode.FromByte(v),
+                    // NumberAssignOperationCodeGetter = ,
+                    // NumberAssignOperationCodeSetter = ,
+                }
+            );
+            mode = settings.Mode;
+            itemLength = settings.ItemLength;
+            fileName = settings.FileName;
+            lastNotifiedFieldNumber = FieldNumber;
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => DBManagementImpl.StandardNumberVariableCount,
+                stringVariableCountGetter: () => DBManagementImpl.StringVariableCount,
+                safetyNumberVariableGetter: DBManagementImpl.GetSafetyNumberVariable,
+                safetyStringVariableGetter: DBManagementImpl.GetSafetyStringVariable,
+                safetyNumberVariableSetter: DBManagementImpl.SetSafetyNumberVariable,
+                safetyStringVariableSetter: DBManagementImpl.SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
+        }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            // 項目番号は名前の部分が変わっても値が変わらないため、値が変わった場合のみ通知する。
+            // モード・入出力データ数・ファイル名は自身のプロパティで通知するため、内部の通知は伝播させない。
+            PropagatePropertyChangeEvent(
+                DBManagementImpl,
+                (_, propertyName) => propertyName switch
+                {
+                    nameof(DBManagementInternal.TypeId) => new[] { nameof(TypeId) },
+                    nameof(DBManagementInternal.DataId) => new[] { nameof(DataId) },
+                    nameof(DBManagementInternal.FieldId) => GetFieldNumberChangedPropertyNames(),
+                    nameof(DBManagementInternal.IsTypeIdUseStr) => new[] { nameof(IsTypeIdUseStr) },
+                    nameof(DBManagementInternal.IsDataIdUseStr) => new[] { nameof(IsDataIdUseStr) },
+                    nameof(DBManagementInternal.DatabaseKind) => new[] { nameof(DatabaseKind) },
+                    _ => null,
+                }
+            );
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        /// <summary>
+        ///     項目番号が変化した場合、通知するプロパティ名を返す。
+        /// </summary>
+        private string[] GetFieldNumberChangedPropertyNames()
+        {
+            var current = FieldNumber;
+            if (current == lastNotifiedFieldNumber) return Array.Empty<string>();
+
+            lastNotifiedFieldNumber = current;
+            return new[] { nameof(FieldNumber) };
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public CsvIO() : this(new CsvIOSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
         {
             if (VersionConfig.IsUnderVersion(WoditorVersion.Ver2_00))
             {
@@ -313,14 +312,49 @@ namespace WodiLib.Event.EventCommand
             }
         }
 
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(ICsvIOSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && DBManagementIdHelper.ItemEquals(TypeId, other.TypeId, other.IsTypeIdUseStr)
+                   && DBManagementIdHelper.ItemEquals(DataId, other.DataId, other.IsDataIdUseStr)
+                   && FieldNumber == other.FieldNumber
+                   && Mode == other.Mode
+                   && FileName == other.FileName
+                   && IsTypeIdUseStr == other.IsTypeIdUseStr
+                   && IsDataIdUseStr == other.IsDataIdUseStr
+                   && ItemLength == other.ItemLength
+                   && DatabaseKind == other.DatabaseKind
+                ;
+        }
+
+        #endregion
+
+        #region private
+
         /// <summary>
-        /// 設定バージョン = 2.00未満 の場合の警告
+        ///     設定バージョン = 2.00未満 の場合の警告
         /// </summary>
         private void OutputVersionWarningLogIfNeed_UnderVer2_00()
         {
-            WodiLibLogger.Warning(VersionWarningMessage.NotUnderInCommand($"{nameof(CsvIO)}",
-                VersionConfig.GetConfigWoditorVersion(),
-                WoditorVersion.Ver2_00));
+            WodiLibLogger.GetInstance()
+                .Warning(
+                    VersionWarningMessage.NotUnderInCommand(
+                        $"{nameof(CsvIO)}",
+                        VersionConfig.GetConfigWoditorVersion(),
+                        WoditorVersion.Ver2_00
+                    )
+                );
         }
+
+        #endregion
+
+        #endregion
     }
 }

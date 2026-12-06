@@ -7,157 +7,190 @@
 // ========================================
 
 using System;
-using System.ComponentModel;
-using WodiLib.Database;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 using WodiLib.Sys.Cmn;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・DB操作（データ番号取得）
-    /// </summary>
-    [Serializable]
-    public class DBManagementGetDataId : DBManagementOutputBase
+    [Model(Description = "イベントコマンド・DB操作（データ番号取得）")]
+    public partial class DBManagementGetDataId
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Properties
 
-        private const string EventCommandSentenceFormat
-            = "{0}DB[ﾀｲﾌﾟ{1}({2}) ﾃﾞｰﾀ{3}({4})のデータ番号]";
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <summary>DB種別</summary>
-        /// <exception cref="PropertyNullException">nullをセットした場合</exception>
-        public DBKind DBKind
-        {
-            get => _DBKind;
-            set
-            {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(DBKind)));
-                _DBKind = value;
-                NotifyPropertyChanged();
-            }
-        }
+        #region public
 
         /// <summary>タイプID</summary>
-        /// <exception cref="PropertyNullException">nullまたはStrOrInt.Noneをセットした場合</exception>
-        public IntOrStr DBTypeId
+        /// <exception cref="PropertyNullException">
+        ///     <see langword="null"/> または IntOrStr.None をセットしようとした場合。
+        /// </exception>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public IntOrStr TypeId
         {
-            get => _IsTypeIdUseStr ? (IntOrStr) _DBTypeId.ToStr() : _DBTypeId.ToInt();
-            set
-            {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(DBTypeId)));
-                if (value.InstanceIntOrStrType == IntOrStrType.None)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(DBTypeId)));
-                _DBTypeId.Merge(value);
-                NotifyPropertyChanged();
-            }
-        }
-
-        /// <inheritdoc />
-        /// <summary>項目ID</summary>
-        protected override IntOrStr _DBItemId
-        {
-            get => EventCommandConstant.DBManagement.IdSet.GetDataX.ItemId;
-            set { }
+            [Pure] get => DBManagementOutputImpl.TypeId;
+            set => DBManagementOutputImpl.TypeId = value;
         }
 
         /// <summary>データ名</summary>
-        public string DBDataName
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "\"\"")]
+        public string DataName
         {
-            get => _DBDataId.ToStr();
+            [Pure] get => DBManagementOutputImpl.DataId.ToStr();
             set
             {
-                _DBDataId.Merge(value);
-                NotifyPropertyChanged();
+                ThrowHelper.ValidatePropertyNotNull(value is null, nameof(DataName));
+                DBManagementOutputImpl.DataId = value;
             }
         }
 
         /// <summary>タイプID文字列指定フラグ</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
         public bool IsTypeIdUseStr
         {
-            get => _IsTypeIdUseStr;
-            set
-            {
-                _IsTypeIdUseStr = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => DBManagementOutputImpl.IsTypeIdUseStr;
+            set => DBManagementOutputImpl.IsTypeIdUseStr = value;
         }
 
-        /// <inheritdoc />
-        /// <summary>データID文字列指定フラグ</summary>
-        protected override bool _IsDataIdUseStr
-        {
-            get => true;
-            set { }
-        }
+        #endregion
 
-        /// <inheritdoc />
-        /// <summary>項目ID文字列指定フラグ</summary>
-        protected override bool _IsItemIdUseStr
-        {
-            get => false;
-            set { }
-        }
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Override Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandRightSideSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
-        {
-            string paramType;
-            string targetType;
-            int? typeId;
-            if (IsTypeIdUseStr)
-            {
-                paramType = DBTypeId.ToStr();
-                var (typeIdNum, typeIdStr) = resolver.GetDatabaseTypeId(_DBKind, DBTypeId.ToStr());
-                typeId = typeIdNum;
-                targetType = typeIdStr;
-            }
-            else
-            {
-                paramType = resolver.GetNumericVariableAddressStringIfVariableAddress(
-                    DBTypeId.ToInt(), type, desc);
-                typeId = DBTypeId.ToInt();
-                targetType = resolver.GetDatabaseTypeName(_DBKind, DBTypeId.ToInt()).Item2;
-            }
+        #region Fields
 
-            var paramData = DBDataName;
-            var targetData = resolver.GetDatabaseDataId(DBKind, typeId, DBDataName).Item2;
+        private string lastNotifiedDataName = "";
 
-            return string.Format(EventCommandSentenceFormat,
-                _DBKind.EventCommandSentence, paramType, targetType,
-                paramData, targetData);
-        }
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     VersionCheck
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
+        #region Constructors
+
+        #region Required
+
         /// <summary>
-        /// VersionConfigにセットされたバージョンとイベントコマンドの内容を確認し、
-        /// イベントコマンドの内容が設定バージョンに対応していないものであれば警告ログを出力する。
+        ///     コンストラクタ
         /// </summary>
-        public override void OutputVersionWarningLogIfNeed()
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public DBManagementGetDataId(IDBManagementGetDataIdSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.DataName is null,
+                nameof(settings),
+                nameof(settings.DataName)
+            );
+
+            DBManagementOutputImpl = new DBManagementOutputInternal(
+                new DBManagementOutputInternalSettings
+                {
+                    EventCommandCode = settings.EventCommandCode,
+                    DatabaseKind = settings.DatabaseKind,
+                    LeftSide = settings.LeftSide,
+                    IsLeftSideReferX = settings.IsLeftSideReferX,
+                    AssignmentOperator = settings.AssignmentOperator,
+                    TypeId = settings.TypeId,
+                    DataId = settings.DataName,
+                    FieldId = EventCommandConstant.DBManagement.IdSet.GetDataX.FieldId,
+                    IsTypeIdUseStr = settings.IsTypeIdUseStr,
+                    IsDataIdUseStr = true,
+                    IsFieldIdUseStr = false,
+                }
+            );
+
+            DBManagementImpl = DBManagementOutputImpl.DBManagementImpl;
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => DBManagementOutputImpl.NumberVariableCount,
+                stringVariableCountGetter: () => DBManagementOutputImpl.StringVariableCount,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
+        }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(impl);
+
+            lastNotifiedDataName = DataName;
+            PropagatePropertyChangeEvent(
+                DBManagementOutputImpl,
+                (_, propertyName) =>
+                {
+                    if (propertyName == nameof(DBManagementOutputInternal.DataId))
+                    {
+                        // 内部プロパティ DataId のうちモデルが公開するのは文字列部(DataName)のみ。
+                        // 数値部のみが変化した場合は DataName が変わらないため通知しない。
+                        if (DataName == lastNotifiedDataName) return null;
+                        lastNotifiedDataName = DataName;
+                        return new[] { nameof(DataName) };
+                    }
+
+                    return new[] { propertyName };
+                }
+            );
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public DBManagementGetDataId() : this(new DBManagementGetDataIdSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
         {
             if (VersionConfig.IsUnderVersion(WoditorVersion.Ver2_10))
             {
@@ -165,14 +198,47 @@ namespace WodiLib.Event.EventCommand
             }
         }
 
+        #endregion
+
+        #region private
+
         /// <summary>
-        /// 設定バージョン = 2.10未満 の場合の警告
+        ///     設定バージョン = 2.10未満 の場合の警告
         /// </summary>
         private void OutputVersionWarningLogIfNeed_UnderVer2_10()
         {
-            WodiLibLogger.Warning(VersionWarningMessage.NotUnderInCommand($"{nameof(DBManagementGetDataId)}",
-                VersionConfig.GetConfigWoditorVersion(),
-                WoditorVersion.Ver2_10));
+            WodiLibLogger.GetInstance()
+                .Warning(
+                    VersionWarningMessage.NotUnderInCommand(
+                        $"{nameof(DBManagementGetDataId)}",
+                        VersionConfig.GetConfigWoditorVersion(),
+                        WoditorVersion.Ver2_10
+                    )
+                );
         }
+
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(IDBManagementGetDataIdSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && DBManagementIdHelper.ItemEquals(TypeId, other.TypeId, other.IsTypeIdUseStr)
+                   && DataName == other.DataName
+                   && IsTypeIdUseStr == other.IsTypeIdUseStr
+                   && DatabaseKind == other.DatabaseKind
+                   && LeftSide == other.LeftSide
+                   && IsLeftSideReferX == other.IsLeftSideReferX
+                   && AssignmentOperator == other.AssignmentOperator
+                ;
+        }
+
+        #endregion
+
+        #endregion
     }
 }

@@ -8,53 +8,206 @@
 
 using System;
 using System.ComponentModel;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 using WodiLib.Sys.Cmn;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・合成音声
-    /// </summary>
-    [Serializable]
-    public class SyntheticVoice : EventCommandBase
+    [Model(Description = "イベントコマンド・合成音声")]
+    public partial class SyntheticVoice
     {
+        #region Properties
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => NumberVariableCount;
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => StringVariableCount;
+
+        /// <summary>読む速さ</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "100")]
+        public int PlaybackSpeed
+        {
+            [Pure] get => playbackSpeed;
+            set => SetField(ref playbackSpeed, value);
+        }
+
+        /// <summary>音量</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "100")]
+        public int Volume
+        {
+            [Pure] get => volume;
+            set => SetField(ref volume, value);
+        }
+
+        /// <summary>声の高さ</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "100")]
+        public int VoiceTone
+        {
+            [Pure] get => voiceTone;
+            set => SetField(ref voiceTone, value);
+        }
+
+        /// <summary>再生遅延</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int Delay
+        {
+            [Pure] get => delay;
+            set => SetField(ref delay, value);
+        }
+
+        /// <summary>再生文章</summary>
+        /// <exception cref="PropertyNullException">
+        ///     <see langword="null"/>をセットしようとした場合。
+        /// </exception>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "\"\"")]
+        public string PlaybackText
+        {
+            [Pure] get => playbackText;
+            set
+            {
+                ThrowHelper.ValidatePropertyNotNull(value is null, nameof(PlaybackText));
+
+                SetField(ref playbackText, value);
+            }
+        }
+
+        #endregion
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
+
+        #region Fields
+
+        private int playbackSpeed;
+
+        private int volume;
+
+        private int voiceTone;
+
+        private int delay;
+
+        private string playbackText;
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        private const string EventCommandSentenceFormat
-            = "■合成音声：[{0}] 速度[{1}]％/音量[{2}]％/声の高さ[{3}]％/遅延[{4}]ﾌﾚｰﾑ";
+        #region Constructors
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Required
 
-        /// <inheritdoc />
-        public override EventCommandCode EventCommandCode => EventCommandCode.SyntheticVoice;
-
-        /// <inheritdoc />
-        public override byte NumberVariableCount => 0x05;
-
-        /// <inheritdoc />
-        public override byte StringVariableCount => 0x01;
-
-        /// <inheritdoc />
-        protected override EventCommandColorSet EventCommandColorSet
-            => EventCommandColorSet.BrightGreen;
-
-        /// <inheritdoc />
         /// <summary>
-        /// インデックスを指定して数値変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public SyntheticVoice(ISyntheticVoiceSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.PlaybackText is null,
+                nameof(settings),
+                nameof(settings.PlaybackText)
+            );
+
+            playbackSpeed = settings.PlaybackSpeed;
+            volume = settings.Volume;
+            voiceTone = settings.VoiceTone;
+            delay = settings.Delay;
+            playbackText = settings.PlaybackText;
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => 0x05,
+                stringVariableCountGetter: () => 0x01,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
+        }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public SyntheticVoice() : this(new SyntheticVoiceSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <summary>
+        ///     インデックスを指定して数値変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
         /// </summary>
         /// <param name="index">[Range(0, 4)] インデックス</param>
         /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override int GetSafetyNumberVariable(int index)
+        [ImmutableMethod]
+        [Pure]
+        public int GetSafetyNumberVariable(int index)
         {
             switch (index)
             {
@@ -75,19 +228,41 @@ namespace WodiLib.Event.EventCommand
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 0, 4, index));
+                        ErrorMessage.OutOfRange(nameof(index), 0, 4, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
         /// <summary>
-        /// 数値変数を設定する。
+        ///     インデックスを指定して文字列変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        /// </summary>
+        /// <param name="index">[Range(0, 0)] インデックス</param>
+        /// <returns>インデックスに対応した値</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
+        [EditorBrowsable(EditorBrowsableState.Advanced)]
+        [ImmutableMethod]
+        [Pure]
+        public string GetSafetyStringVariable(int index)
+        {
+            if (index == 0) return PlaybackText;
+            throw new ArgumentOutOfRangeException(
+                ErrorMessage.OutOfRange(nameof(index), 0, 0, index)
+            );
+        }
+
+        /// <summary>
+        ///     数値変数を設定する。
         /// </summary>
         /// <param name="index">[Range(1, 4)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override void SetSafetyNumberVariable(int index, int value)
+        public void SetSafetyNumberVariable(int index, int value)
         {
             switch (index)
             {
@@ -109,38 +284,27 @@ namespace WodiLib.Event.EventCommand
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 1, 4, index));
+                        ErrorMessage.OutOfRange(nameof(index), 1, 4, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
         /// <summary>
-        /// インデックスを指定して文字列変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
-        /// </summary>
-        /// <param name="index">[Range(0, 0)] インデックス</param>
-        /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
-        [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override string GetSafetyStringVariable(int index)
-        {
-            if (index == 0) return PlaybackText;
-            throw new ArgumentOutOfRangeException(
-                ErrorMessage.OutOfRange(nameof(index), 0, 0, index));
-        }
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 文字列変数を設定する。
+        ///     文字列変数を設定する。
         /// </summary>
         /// <param name="index">[Range(0, 0)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
-        /// <exception cref="ArgumentNullException">valueがnull</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="value"/> が <see langword="null"/> の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override void SetSafetyStringVariable(int index, string value)
+        public void SetSafetyStringVariable(int index, string value)
         {
-            if (value is null) throw new ArgumentNullException(ErrorMessage.NotNull(nameof(value)));
+            ThrowHelper.ValidateArgumentNotNull(value is null, nameof(value));
+
             if (index == 0)
             {
                 PlaybackText = value;
@@ -148,107 +312,13 @@ namespace WodiLib.Event.EventCommand
             }
 
             throw new ArgumentOutOfRangeException(
-                ErrorMessage.OutOfRange(nameof(index), 0, 0, index));
+                ErrorMessage.OutOfRange(nameof(index), 0, 0, index)
+            );
         }
 
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandMainSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
-        {
-            var speedStr = resolver.GetNumericVariableAddressStringIfVariableAddress(PlaybackSpeed, type, desc);
-            var volStr = resolver.GetNumericVariableAddressStringIfVariableAddress(Volume, type, desc);
-            var toneStr = resolver.GetNumericVariableAddressStringIfVariableAddress(VoiceTone, type, desc);
-            var delayStr = resolver.GetNumericVariableAddressStringIfVariableAddress(Delay, type, desc);
-
-            return string.Format(EventCommandSentenceFormat,
-                PlaybackText, speedStr, volStr, toneStr, delayStr);
-        }
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        private int playbackSpeed;
-
-        /// <summary>読む速さ</summary>
-        public int PlaybackSpeed
-        {
-            get => playbackSpeed;
-            set
-            {
-                playbackSpeed = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private int volume;
-
-        /// <summary>音量</summary>
-        public int Volume
-        {
-            get => volume;
-            set
-            {
-                volume = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private int voiceTone;
-
-        /// <summary>声の高さ</summary>
-        public int VoiceTone
-        {
-            get => voiceTone;
-            set
-            {
-                voiceTone = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private int delay;
-
-        /// <summary>再生遅延</summary>
-        public int Delay
-        {
-            get => delay;
-            set
-            {
-                delay = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private string playbackText = "";
-
-        /// <summary>再生文章</summary>
-        /// <exception cref="PropertyNullException">nullをセットした場合</exception>
-        public string PlaybackText
-        {
-            get => playbackText;
-            set
-            {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(PlaybackText)));
-                playbackText = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     VersionCheck
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        /// <summary>
-        /// VersionConfigにセットされたバージョンとイベントコマンドの内容を確認し、
-        /// イベントコマンドの内容が設定バージョンに対応していないものであれば警告ログを出力する。
-        /// </summary>
-        public override void OutputVersionWarningLogIfNeed()
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
         {
             if (VersionConfig.IsGreaterVersion(WoditorVersion.Ver2_00))
             {
@@ -256,14 +326,45 @@ namespace WodiLib.Event.EventCommand
             }
         }
 
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(ISyntheticVoiceSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && PlaybackSpeed == other.PlaybackSpeed
+                   && Volume == other.Volume
+                   && VoiceTone == other.VoiceTone
+                   && Delay == other.Delay
+                   && PlaybackText == other.PlaybackText
+                ;
+        }
+
+        #endregion
+
+        #region private
+
         /// <summary>
-        /// 設定バージョン = 2.00以上 の場合の警告
+        ///     設定バージョン = 2.00以上 の場合の警告
         /// </summary>
         private void OutputVersionWarningLogIfNeed_GreaterVer2_00()
         {
-            WodiLibLogger.Warning(VersionWarningMessage.NotGreaterInCommand($"{nameof(SyntheticVoice)}",
-                VersionConfig.GetConfigWoditorVersion(),
-                WoditorVersion.Ver2_00));
+            WodiLibLogger.GetInstance()
+                .Warning(
+                    VersionWarningMessage.NotGreaterInCommand(
+                        $"{nameof(SyntheticVoice)}",
+                        VersionConfig.GetConfigWoditorVersion(),
+                        WoditorVersion.Ver2_00
+                    )
+                );
         }
+
+        #endregion
+
+        #endregion
     }
 }

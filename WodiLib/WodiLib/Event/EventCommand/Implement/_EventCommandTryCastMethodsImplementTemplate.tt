@@ -1,0 +1,275 @@
+<#
+    /*
+// ========================================
+// Project Name : WodiLib
+// File Name    : _EventCommandTryCastMethodsImplementTemplate.tt
+//
+// MIT License Copyright(c) 2019 kameske
+// see LICENSE file
+// ========================================
+イベントコマンド実装クラスの以下のプロパティを実装するためのテンプレート。
+    - TryCastXXX
+    - TryCastXXXSettings
+*/
+#>
+<#@ template language="C#" #>
+<#
+            var classes = new[]
+            {
+                "Blank",
+                "BreakChoiceForce",
+                "CallCommonEventById",
+                "CallCommonEventByName",
+                "ChangeMapChipConfig",
+                "ChangeScreenColor",
+                "CharacterEffect",
+                "CheckPoint",
+                "ChoiceStart",
+                "ChoiceStartForkingCancel",
+                "ChoiceStartForkingForceExit",
+                "ChoiceStartForkingLeftKey",
+                "ChoiceStartForkingRightKey",
+                "ClearDebugText",
+                "Comment",
+                "CommonEventReserve",
+                "ConditionElse",
+                "ConditionNumberStart",
+                "ConditionStringStart",
+                "CsvIO",
+                "DBManagementClearData",
+                "DBManagementClearField",
+                "DBManagementGetDataId",
+                "DBManagementGetDataLength",
+                "DBManagementGetDataName",
+                "DBManagementGetFieldId",
+                "DBManagementGetFieldLength",
+                "DBManagementGetFieldName",
+                "DBManagementGetTypeId",
+                "DBManagementGetTypeName",
+                "DBManagementInputNumber",
+                "DBManagementInputString",
+                "DBManagementOutput",
+                "DebugText",
+                "DeviceInputControl",
+                "Download",
+                "EraseEvent",
+                "ExecutionTransition",
+                "ForceExitEvent",
+                "ForkEnd",
+                "ForkStart",
+                "GameEnd",
+                "GoToTitleScreen",
+                "HaltNonPictureUpdate",
+                "JumpToLabel",
+                "KeyInputAutoBasic",
+                "KeyInputAutoKeyboard",
+                "KeyInputAutoMouse",
+                "KeyInputBasic",
+                "KeyInputKeyboard",
+                "KeyInputMouse",
+                "KeyInputPad",
+                "Load",
+                "LoadSpecificSaveData",
+                "LoopBreak",
+                "LoopContinue",
+                "LoopEnd",
+                "LoopFiniteStart",
+                "LoopInfiniteStart",
+                "MapEffectShake",
+                "MapEffectZoom",
+                "Message",
+                "MoveDuringEventsOff",
+                "MoveDuringEventsOn",
+                "MoveRoute",
+                "OverwriteMapChips",
+                "PartyGraphicInsert",
+                "PartyGraphicRemove",
+                "PartyGraphicRemoveGraphic",
+                "PartyGraphicReplace",
+                "PartyGraphicSpecial",
+                "PictureDelayReset",
+                "PictureEffect",
+                "PictureErase",
+                "PictureMove",
+                "PictureShowLoadFileDirect",
+                "PictureShowLoadFileVariable",
+                "PictureShowSimpleWindowDirect",
+                "PictureShowSimpleWindowVariable",
+                "PictureShowString",
+                "PreparationTransition",
+                "ResumeNonPictureUpdate",
+                "Save",
+                "SaveSpecificSaveData",
+                "ScrollScreen",
+                "SetLabel",
+                "SetStringKeyboardInput",
+                "SetStringManual",
+                "SetStringReferVar",
+                "SetStringStringVar",
+                "SetVariable",
+                "SetVariableChangeableDB",
+                "SetVariablePlusChara",
+                "SetVariablePlusEtc",
+                "SetVariablePlusPicture",
+                "SetVariablePlusPosition",
+                "SoundPlayback",
+                "SoundPreload",
+                "SoundReleaseAll",
+                "SoundReleaseManual",
+                "SpecialCheckPoint",
+                "StandardKeyInputControl",
+                "StopForceMessage",
+                "SwitchChipSet",
+                "SyntheticVoice",
+                "TransferDestination",
+                "TransferSavedPosition",
+                "TransitionWithOption",
+                "Unknown",
+                "WaitEventCommand",
+                "WaitForMovement",
+            };
+#>
+using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.Contracts;
+
+namespace WodiLib.Event
+{
+<#
+            foreach (var targetClass in classes)
+            {
+#>
+    #region <#= targetClass #>
+
+    public partial record <#= targetClass #>Settings
+    {
+<#
+                foreach (var className in classes)
+                {
+#>
+        /// <inheritdoc/>
+        [Pure]
+        public bool TryCast<#= className #>Settings(
+            [NotNullWhen(true)] out I<#= className #>Settings? result
+        )
+        {
+<#
+                    if (targetClass == className)
+                    {
+#>
+            result = this;
+            return true;
+<#
+                    }
+                    else
+                    {
+#>
+            result = null;
+            return false;
+<#
+                    }
+#>
+        }
+<#
+                }
+#>
+    }
+
+    public partial class <#= targetClass #>
+    {
+<#
+                foreach (var className in classes)
+                {
+#>
+        [Pure]
+        public bool TryCast<#= className #>([NotNullWhen(true)] out <#= className #>? result)
+        {
+<#
+                    if (targetClass == className)
+                    {
+#>
+            result = this;
+            return true;
+<#
+                    }
+                    else
+                    {
+#>
+            result = null;
+            return false;
+<#
+                    }
+#>
+        }
+
+        [Pure]
+        bool IReadOnlyEventCommand.TryCast<#= className #>([NotNullWhen(true)] out ReadOnly<#= className #>? result)
+        {
+<#
+                    if (targetClass == className)
+                    {
+#>
+            result = this;
+            return true;
+<#
+                    }
+                    else
+                    {
+#>
+            result = null;
+            return false;
+<#
+                    }
+#>
+        }
+
+        [Pure]
+        public bool TryCast<#= className #>Settings([NotNullWhen(true)] out I<#= className #>Settings? result)
+        {
+<#
+                    if (targetClass == className)
+                    {
+#>
+            result = this;
+            return true;
+<#
+                    }
+                    else
+                    {
+#>
+            result = null;
+            return false;
+<#
+                    }
+#>
+        }
+<#
+                }
+#>
+    }
+
+    public partial class ReadOnly<#= targetClass #>
+    {
+<#
+                foreach (var className in classes)
+                {
+#>
+        [Pure]
+        public bool TryCast<#= className #>([NotNullWhen(true)] out ReadOnly<#= className #>? result)
+            => ((IReadOnlyEventCommand)MutableInstance).TryCast<#= className #>(out result);
+
+        [Pure]
+        public bool TryCast<#= className #>Settings([NotNullWhen(true)] out I<#= className #>Settings? result)
+            => ((IReadOnlyEventCommand)MutableInstance).TryCast<#= className #>Settings(out result);
+
+<#
+                }
+#>
+    }
+
+    #endregion
+
+<#
+            }
+#>
+}

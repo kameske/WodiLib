@@ -6,15 +6,19 @@
 // see LICENSE file
 // ========================================
 
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     選択肢キャンセル分岐先
     /// </summary>
-    public class ChoiceCancelForkType : TypeSafeEnum<ChoiceCancelForkType>
+    [TypeSafeEnumJsonConvert]
+    public partial class ChoiceCancelForkType : TypeSafeEnum<ChoiceCancelForkType>
     {
         /// <summary>選択肢1</summary>
         public static readonly ChoiceCancelForkType Case1;
@@ -52,6 +56,9 @@ namespace WodiLib.Event.EventCommand
         /// <summary>キャンセル不能</summary>
         public static readonly ChoiceCancelForkType Cannot;
 
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<ChoiceCancelForkType> AllItems => EnumItems.AllEnums;
+
         static ChoiceCancelForkType()
         {
             Case1 = new ChoiceCancelForkType(nameof(Case1), 0x20);
@@ -81,9 +88,23 @@ namespace WodiLib.Event.EventCommand
         /// </summary>
         /// <param name="code">バイト値</param>
         /// <returns>インスタンス</returns>
-        public static ChoiceCancelForkType ForByte(byte code)
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="code"/> が <see cref="ChoiceCancelForkType"/> の値として不適切な場合。
+        /// </exception>
+        public static ChoiceCancelForkType FromByte(byte code)
         {
-            return AllItems.First(x => x.Code == code);
+            try
+            {
+                return AllItems.First(x => x.Code == code);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(ChoiceCancelForkType), "バイト値")
+                );
+            }
         }
     }
 }

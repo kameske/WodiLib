@@ -8,102 +8,306 @@
 
 using System;
 using System.ComponentModel;
-using System.Text;
-using WodiLib.Cmn;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 using WodiLib.Sys.Cmn;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・自動キー入力（マウス）
-    /// </summary>
-    [Serializable]
-    public class KeyInputAutoMouse : EventCommandBase
+    [Model(Description = "イベントコマンド・自動キー入力（マウス）")]
+    public partial class KeyInputAutoMouse
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Properties
 
-        private const string EventCommandSentenceFormat = "■自動キー入力: マウス  {0}";
+        #region public
 
-        private class InputTypeString
-        {
-            public const string LeftClick = "左クリック  ";
-            public const string RightClick = "右クリック  ";
-            public const string CenterClick = "中クリック  ";
-
-            private const string MouseWheelSentence = "[ マウスホイール:  +{0} ]";
-            private const string MouseMoveSentence = "[ ﾏｳｽX:  {0} / Y:  {1} ]";
-
-            public static string MouseWheel(int value,
-                EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-                EventCommandSentenceResolveDesc? desc)
-            {
-                var varName = value.IsVariableAddressSimpleCheck()
-                    ? resolver.GetNumericVariableAddressStringIfVariableAddress(value, type, desc)
-                    : value.ToString();
-
-                return string.Format(MouseWheelSentence, varName);
-            }
-
-            public static string MouseMove(int x, int y,
-                EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-                EventCommandSentenceResolveDesc? desc)
-            {
-                var xName = x.IsVariableAddressSimpleCheck()
-                    ? resolver.GetNumericVariableAddressStringIfVariableAddress(x, type, desc)
-                    : x.ToString();
-                var yName = y.IsVariableAddressSimpleCheck()
-                    ? resolver.GetNumericVariableAddressStringIfVariableAddress(y, type, desc)
-                    : y.ToString();
-
-                return string.Format(MouseMoveSentence, xName, yName);
-            }
-        }
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        public override EventCommandCode EventCommandCode => EventCommandCode.KeyInputAuto;
-
-        /// <inheritdoc />
-        public override byte NumberVariableCount
-        {
-            get
-            {
-                if (IsInputWheel) return 0x04;
-                if (IsInputPosition) return 0x04;
-                return 0x02;
-            }
-        }
-
-        /// <inheritdoc />
-        public override byte StringVariableCount => 0x00;
-
-        /// <inheritdoc />
+        /// <inheritdoc/>
         /// <summary>数値変数最小個数</summary>
-        public override byte NumberVariableCountMin => 0x02;
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => 0x02;
 
-        /// <inheritdoc />
-        protected override EventCommandColorSet EventCommandColorSet
-            => EventCommandColorSet.Black;
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => impl.StringVariableCount;
 
-        /// <inheritdoc />
+        /// <summary>左クリック</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
+        public bool IsInputLeftClick
+        {
+            [Pure] get => inputFlag.IsInputLeftClick;
+            set
+            {
+                SetField(
+                    value,
+                    getter: () => inputFlag.IsInputLeftClick,
+                    setter: newValue => inputFlag.IsInputLeftClick = newValue
+                );
+            }
+        }
+
+        /// <summary>右クリック</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
+        public bool IsInputRightClick
+        {
+            [Pure] get => inputFlag.IsInputRightClick;
+            set
+            {
+                SetField(
+                    value,
+                    getter: () => inputFlag.IsInputRightClick,
+                    setter: newValue => inputFlag.IsInputRightClick = newValue
+                );
+            }
+        }
+
+        /// <summary>中クリック</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
+        public bool IsInputCenterClick
+        {
+            [Pure] get => inputFlag.IsInputCenterClick;
+            set
+            {
+                SetField(
+                    value,
+                    getter: () => inputFlag.IsInputCenterClick,
+                    setter: newValue => inputFlag.IsInputCenterClick = newValue
+                );
+            }
+        }
+
+        /// <summary>ホイール入力</summary>
+        /// <remarks>
+        ///     位置指定とは同時に指定できないため、true を設定すると位置指定を解除する。
+        ///     ただし、設定DTOや数値引数から読み込んだ場合は両方とも true の状態を受け入れる。
+        ///     その場合、数値引数2, 3 は位置指定の値（<see cref="PositionX"/>, <see cref="PositionY"/>）として扱う。
+        /// </remarks>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
+        public bool IsInputWheel
+        {
+            [Pure] get => inputFlag.IsInputWheel;
+            set
+            {
+                if (inputFlag.IsInputWheel == value)
+                {
+                    return;
+                }
+
+                // ホイール入力と位置指定は同時に指定できないため、位置指定が解除される場合がある
+                PropertyChangeNotificationHelper.ProcessWithOtherPropertyChangeNotification(
+                    new PropertyChangeNotificationHelper.WatchPropertyInfo[]
+                    {
+                        (nameof(IsInputWheel), () => inputFlag.IsInputWheel),
+                        (nameof(IsInputPosition), () => inputFlag.IsInputPosition),
+                        (nameof(NumberVariableCount), () => NumberVariableCount),
+                    },
+                    () =>
+                    {
+                        inputFlag.IsInputWheel = value;
+                        if (value) inputFlag.IsInputPosition = false;
+                    },
+                    NotifyPropertyChanged
+                );
+            }
+        }
+
+        /// <summary>ホイール回転量</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int MouseWheel
+        {
+            [Pure] get => mouseWheel;
+            set => SetField(ref mouseWheel, value);
+        }
+
+        /// <summary>位置</summary>
+        /// <remarks>
+        ///     ホイール入力とは同時に指定できないため、true を設定するとホイール入力を解除する。
+        ///     ただし、設定DTOや数値引数から読み込んだ場合は両方とも true の状態を受け入れる。
+        ///     その場合、数値引数2, 3 は位置指定の値（<see cref="PositionX"/>, <see cref="PositionY"/>）として扱う。
+        /// </remarks>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
+        public bool IsInputPosition
+        {
+            [Pure] get => inputFlag.IsInputPosition;
+            set
+            {
+                if (inputFlag.IsInputPosition == value)
+                {
+                    return;
+                }
+
+                // ホイール入力と位置指定は同時に指定できないため、ホイール入力が解除される場合がある
+                PropertyChangeNotificationHelper.ProcessWithOtherPropertyChangeNotification(
+                    new PropertyChangeNotificationHelper.WatchPropertyInfo[]
+                    {
+                        (nameof(IsInputPosition), () => inputFlag.IsInputPosition),
+                        (nameof(IsInputWheel), () => inputFlag.IsInputWheel),
+                        (nameof(NumberVariableCount), () => NumberVariableCount),
+                    },
+                    () =>
+                    {
+                        inputFlag.IsInputPosition = value;
+                        if (value) inputFlag.IsInputWheel = false;
+                    },
+                    NotifyPropertyChanged
+                );
+            }
+        }
+
+        /// <summary>X座標</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int PositionX
+        {
+            [Pure] get => positionX;
+            set => SetField(ref positionX, value);
+        }
+
+        /// <summary>Y座標</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int PositionY
+        {
+            [Pure] get => positionY;
+            set => SetField(ref positionY, value);
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Fields
+
+        private _InputFlag inputFlag;
+        private int mouseWheel;
+        private int positionX;
+        private int positionY;
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Constructors
+
+        #region Required
+
         /// <summary>
-        /// インデックスを指定して数値変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public KeyInputAutoMouse(IKeyInputAutoMouseSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+
+            inputFlag = new _InputFlag
+            {
+                IsInputCenterClick = settings.IsInputCenterClick,
+                IsInputLeftClick = settings.IsInputLeftClick,
+                IsInputRightClick = settings.IsInputRightClick,
+                IsInputWheel = settings.IsInputWheel,
+                IsInputPosition = settings.IsInputPosition,
+            };
+            mouseWheel = settings.MouseWheel;
+            positionX = settings.PositionX;
+            positionY = settings.PositionY;
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: GetNumberVariableCount,
+                stringVariableCountGetter: () => 0x00,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
+        }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public KeyInputAutoMouse() : this(new KeyInputAutoMouseSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <summary>
+        ///     インデックスを指定して数値変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
         /// </summary>
         /// <param name="index">[Range(0, 3)] インデックス</param>
         /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override int GetSafetyNumberVariable(int index)
+        [ImmutableMethod]
+        [Pure]
+        public int GetSafetyNumberVariable(int index)
         {
+            ThrowHelper.ValidateArgumentValueRange(
+                !index.IsBetween(0, NumberVariableCount - 1),
+                nameof(index),
+                index,
+                0,
+                NumberVariableCount - 1
+            );
+
             switch (index)
             {
                 case 0:
@@ -111,199 +315,200 @@ namespace WodiLib.Event.EventCommand
 
                 case 1:
                     var byte3 = EventCommandConstant.KeyInputAuto.Type.Mouse;
-                    return new byte[] {inputFlag.ToByte(), 0x00, 0x00, byte3}.ToInt32(Endian.Environment);
+                    return new byte[] { inputFlag.ToByte(), 0x00, 0x00, byte3 }.ToInt32(Endian.Little);
 
                 case 2:
-                    if (IsInputPosition) return PositionX;
-                    if (IsInputWheel) return MouseWheel;
-                    throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 0, 1, index));
+                    // index = 2 以降はホイール入力または位置指定の場合のみ存在する
+                    return IsInputPosition
+                        ? PositionX
+                        : MouseWheel;
 
                 case 3:
-                    if (IsInputPosition) return PositionY;
-                    if (IsInputWheel) return 0;
-                    throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 0, 2, index));
+                    // ホイール入力の場合は固定値
+                    return IsInputPosition
+                        ? PositionY
+                        : 0;
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 0, 3, index));
+                        ErrorMessage.OutOfRange(nameof(index), 0, 3, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
+
         /// <summary>
-        /// 数値変数を設定する。
+        ///     数値変数を設定する。
         /// </summary>
         /// <param name="index">[Range(1, 3)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override void SetSafetyNumberVariable(int index, int value)
+        public void SetSafetyNumberVariable(int index, int value)
         {
+            ThrowHelper.ValidateArgumentValueRange(
+                !index.IsBetween(1, NumberVariableCount - 1),
+                nameof(index),
+                index,
+                1,
+                NumberVariableCount - 1
+            );
+
             switch (index)
             {
                 case 1:
                 {
-                    var bytes = value.ToBytes(Endian.Environment);
-                    inputFlag = new InputFlag(bytes[0]);
+                    // ホイール入力と位置指定の両方が立っているデータもそのまま受け入れる
+                    var bytes = value.ToBytes(Endian.Little);
+                    PropertyChangeNotificationHelper.ProcessWithOtherPropertyChangeNotification(
+                        new PropertyChangeNotificationHelper.WatchPropertyInfo[]
+                        {
+                            (nameof(IsInputLeftClick), () => inputFlag.IsInputLeftClick),
+                            (nameof(IsInputRightClick), () => inputFlag.IsInputRightClick),
+                            (nameof(IsInputCenterClick), () => inputFlag.IsInputCenterClick),
+                            (nameof(IsInputWheel), () => inputFlag.IsInputWheel),
+                            (nameof(IsInputPosition), () => inputFlag.IsInputPosition),
+                            (nameof(NumberVariableCount), () => NumberVariableCount),
+                        },
+                        () => inputFlag = new _InputFlag(bytes[0]),
+                        NotifyPropertyChanged
+                    );
                     return;
                 }
 
                 case 2:
+                    // index = 2 以降はホイール入力または位置指定の場合のみ存在する
                     if (IsInputPosition) PositionX = value;
-                    else if (IsInputWheel) MouseWheel = value;
+                    else MouseWheel = value;
                     return;
 
                 case 3:
+                    // ホイール入力の場合は固定値のため設定しない
                     if (IsInputPosition) PositionY = value;
                     return;
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 1, 3, index));
+                        ErrorMessage.OutOfRange(nameof(index), 1, 3, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
+
         /// <summary>
-        /// インデックスを指定して文字列変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     インデックスを指定して文字列変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
         /// </summary>
-        /// <param name="index">[Range(0, -)] インデックス</param>
+        /// <param name="index">[Range(-, -)] インデックス</param>
         /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">常に</exception>
+        /// <exception cref="ArgumentOutOfRangeException">常に。</exception>
         [EditorBrowsable(EditorBrowsableState.Never)]
-        public override string GetSafetyStringVariable(int index)
+        [ImmutableMethod]
+        [Pure]
+        public string GetSafetyStringVariable(int index)
         {
             throw new ArgumentOutOfRangeException();
         }
 
-        /// <inheritdoc />
+
         /// <summary>
-        /// 文字列変数を設定する。
+        ///     文字列変数を設定する。
         /// </summary>
-        /// <param name="index">[Range(0, -)] インデックス</param>
+        /// <param name="index">[Range(-, -)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">常に</exception>
+        /// <exception cref="ArgumentOutOfRangeException">常に。</exception>
         [EditorBrowsable(EditorBrowsableState.Never)]
-        public override void SetSafetyStringVariable(int index, string value)
+        public void SetSafetyStringVariable(int index, string value)
         {
             throw new ArgumentOutOfRangeException();
         }
 
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandMainSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
         {
-            var builder = new StringBuilder();
-
-            if (IsInputLeftClick) builder.Append(InputTypeString.LeftClick);
-            if (IsInputRightClick) builder.Append(InputTypeString.RightClick);
-            if (IsInputCenterClick) builder.Append(InputTypeString.CenterClick);
-            if (IsInputWheel) builder.Append(InputTypeString.MouseWheel(MouseWheel, resolver, type, desc));
-            if (IsInputPosition) builder.Append(InputTypeString.MouseMove(PositionX, PositionY, resolver, type, desc));
-
-            return string.Format(EventCommandSentenceFormat, builder);
+            if (VersionConfig.IsUnderVersion(WoditorVersion.Ver2_00))
+            {
+                OutputVersionWarningLogIfNeed_UnderVer2_00();
+            }
         }
+
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(IKeyInputAutoMouseSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            if (!(RawEventCommandCode == other.RawEventCommandCode
+                  && Indent == other.Indent
+                  && ExpansionString.Equals(other.ExpansionString)
+                  && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                  && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                  && IsInputLeftClick == other.IsInputLeftClick
+                  && IsInputRightClick == other.IsInputRightClick
+                  && IsInputCenterClick == other.IsInputCenterClick
+                  && IsInputWheel == other.IsInputWheel
+                  && IsInputPosition == other.IsInputPosition))
+            {
+                return false;
+            }
+
+            // 書き出す値のみ比較する（両方 true の場合は位置指定の値を書き出す）
+            if (IsInputPosition)
+            {
+                return PositionX == other.PositionX
+                       && PositionY == other.PositionY;
+            }
+
+            if (IsInputWheel)
+            {
+                return MouseWheel == other.MouseWheel;
+            }
+
+            return true;
+        }
+
+        #endregion
+
+        #region private
+
+        private byte GetNumberVariableCount()
+        {
+            if (IsInputWheel) return 0x04;
+            if (IsInputPosition) return 0x04;
+            return 0x02;
+        }
+
+        /// <summary>
+        ///     設定バージョン = 2.00未満 の場合の警告
+        /// </summary>
+        private void OutputVersionWarningLogIfNeed_UnderVer2_00()
+        {
+            WodiLibLogger.GetInstance()
+                .Warning(
+                    VersionWarningMessage.NotUnderInCommand(
+                        $"{nameof(KeyInputAutoMouse)}",
+                        VersionConfig.GetConfigWoditorVersion(),
+                        WoditorVersion.Ver2_00
+                    )
+                );
+        }
+
+        #endregion
+
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        private InputFlag inputFlag = new InputFlag();
+        #region Classes
 
-        /// <summary>左クリック</summary>
-        public bool IsInputLeftClick
+        #region private
+
+        private class _InputFlag
         {
-            get => inputFlag.IsInputLeftClick;
-            set
-            {
-                inputFlag.IsInputLeftClick = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        /// <summary>右クリック</summary>
-        public bool IsInputRightClick
-        {
-            get => inputFlag.IsInputRightClick;
-            set
-            {
-                inputFlag.IsInputRightClick = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        /// <summary>中クリック</summary>
-        public bool IsInputCenterClick
-        {
-            get => inputFlag.IsInputCenterClick;
-            set
-            {
-                inputFlag.IsInputCenterClick = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        /// <summary>ホイール入力</summary>
-        public bool IsInputWheel
-        {
-            get => inputFlag.IsInputWheel;
-            set
-            {
-                inputFlag.IsInputWheel = value;
-                NotifyPropertyChanged();
-                NotifyPropertyChanged(nameof(NumberVariableCount));
-            }
-        }
-
-        /// <summary>左クリック</summary>
-        public int MouseWheel { get; set; }
-
-        /// <summary>位置</summary>
-        public bool IsInputPosition
-        {
-            get => inputFlag.IsInputPosition;
-            set
-            {
-                inputFlag.IsInputPosition = value;
-                NotifyPropertyChanged();
-                NotifyPropertyChanged(nameof(NumberVariableCount));
-            }
-        }
-
-        private int positionX;
-
-        /// <summary>X座標</summary>
-        public int PositionX
-        {
-            get => positionX;
-            set
-            {
-                positionX = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private int positionY;
-
-        /// <summary>Y座標</summary>
-        public int PositionY
-        {
-            get => positionY;
-            set
-            {
-                positionY = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private class InputFlag
-        {
-            // ホイール入力と位置指定は同時には不可能
+            // ホイール入力と位置指定は両方立っている状態も保持する（排他の制御は呼び出し元で行う）
 
             /// <summary>左クリック</summary>
             public bool IsInputLeftClick { get; set; }
@@ -314,33 +519,13 @@ namespace WodiLib.Event.EventCommand
             /// <summary>中クリック</summary>
             public bool IsInputCenterClick { get; set; }
 
-            private bool isInputWheel;
-
             /// <summary>ホイール入力</summary>
-            public bool IsInputWheel
-            {
-                get => isInputWheel;
-                set
-                {
-                    isInputWheel = value;
-                    if (value) isInputPosition = false;
-                }
-            }
-
-            private bool isInputPosition;
+            public bool IsInputWheel { get; set; }
 
             /// <summary>位置</summary>
-            public bool IsInputPosition
-            {
-                get => isInputPosition;
-                set
-                {
-                    isInputPosition = value;
-                    if (value) isInputWheel = false;
-                }
-            }
+            public bool IsInputPosition { get; set; }
 
-            public InputFlag(byte flag = 0x00)
+            public _InputFlag(byte flag = 0x00)
             {
                 IsInputLeftClick = (flag & FlgLeftClick) != 0;
                 IsInputRightClick = (flag & FlgRightClick) != 0;
@@ -367,31 +552,8 @@ namespace WodiLib.Event.EventCommand
             }
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     VersionCheck
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #endregion
 
-        /// <inheritdoc />
-        /// <summary>
-        /// VersionConfigにセットされたバージョンとイベントコマンドの内容を確認し、
-        /// イベントコマンドの内容が設定バージョンに対応していないものであれば警告ログを出力する。
-        /// </summary>
-        public override void OutputVersionWarningLogIfNeed()
-        {
-            if (VersionConfig.IsUnderVersion(WoditorVersion.Ver2_00))
-            {
-                OutputVersionWarningLogIfNeed_UnderVer2_00();
-            }
-        }
-
-        /// <summary>
-        /// 設定バージョン = 2.00未満 の場合の警告
-        /// </summary>
-        private void OutputVersionWarningLogIfNeed_UnderVer2_00()
-        {
-            WodiLibLogger.Warning(VersionWarningMessage.NotUnderInCommand($"{nameof(KeyInputAutoMouse)}",
-                VersionConfig.GetConfigWoditorVersion(),
-                WoditorVersion.Ver2_00));
-        }
+        #endregion
     }
 }

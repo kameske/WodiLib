@@ -8,8 +8,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using WodiLib.Event;
-using WodiLib.Event.EventCommand;
 using WodiLib.Sys;
 using WodiLib.Sys.Cmn;
 
@@ -50,7 +50,7 @@ namespace WodiLib.IO
             WodiLibLogger.Debug(FileIOMessage.StartCommonRead(typeof(EventCommandListReader),
                 "イベントコマンドリスト"));
 
-            var eventCommandList = new List<IEventCommand>();
+            var eventCommandList = new List<IEventCommandSettings>();
             for (var i = 0; i < Length; i++)
             {
                 ReadEventCommand(Status, eventCommandList);
@@ -59,7 +59,7 @@ namespace WodiLib.IO
             WodiLibLogger.Debug(FileIOMessage.EndCommonRead(typeof(EventCommandListReader),
                 "イベントコマンドリスト"));
 
-            return new EventCommandList(eventCommandList);
+            return new EventCommandList(new EventCommandListSettings(eventCommandList));
         }
 
         /// <summary>
@@ -68,7 +68,7 @@ namespace WodiLib.IO
         /// <param name="status">読み込み経過状態</param>
         /// <param name="commandList">データ格納先</param>
         /// <exception cref="InvalidOperationException">ファイル仕様が異なる場合</exception>
-        private void ReadEventCommand(FileReadStatus status, ICollection<IEventCommand> commandList)
+        private void ReadEventCommand(FileReadStatus status, ICollection<IEventCommandSettings> commandList)
         {
             // 数値変数の数
             var numVarLength = status.ReadByte();
@@ -126,8 +126,7 @@ namespace WodiLib.IO
             ActionEntry? actionEntry = null;
             if (hasMoveCommand)
             {
-                actionEntry = new ActionEntry();
-                ReadEventActionEntry(status, actionEntry);
+                actionEntry = ReadEventActionEntry(status);
             }
 
             // 引数の数チェック
@@ -154,15 +153,14 @@ namespace WodiLib.IO
         /// イベントコマンドの動作指定コマンド
         /// </summary>
         /// <param name="status">読み込み経過状態</param>
-        /// <param name="actionEntry">データ格納先</param>
         /// <exception cref="InvalidOperationException">ファイル仕様が異なる場合</exception>
-        private void ReadEventActionEntry(FileReadStatus status, ActionEntry actionEntry)
+        private ActionEntry ReadEventActionEntry(FileReadStatus status)
         {
             WodiLibLogger.Debug(FileIOMessage.StartCommonRead(typeof(EventCommandListReader),
                 "動作指定コマンド"));
 
             // ヘッダチェック
-            foreach (var b in ActionEntry.HeaderBytes)
+            foreach (var b in ActionEntryBinarySerializer.HeaderBytes)
             {
                 if (status.ReadByte() != b)
                 {
@@ -178,17 +176,26 @@ namespace WodiLib.IO
 
             // 動作フラグ
             var optionFlag = status.ReadByte();
-            actionEntry.SetOptionFlag(optionFlag);
             status.IncreaseByteOffset();
 
             WodiLibLogger.Debug(FileIOMessage.SuccessRead(typeof(EventCommandListReader),
                 "数値変数の数", optionFlag));
 
             // 動作コマンドリスト
-            actionEntry.CommandList = ReadCharaMoveCommand(status);
+            var commandList = ReadCharaMoveCommand(status);
 
             WodiLibLogger.Debug(FileIOMessage.EndCommonRead(typeof(EventCommandListReader),
                 "動作指定コマンド"));
+
+            var result = new ActionEntry(
+                new ActionEntrySettings
+                {
+                    CommandList = commandList,
+                }
+            );
+            result.SetOptionFlag(optionFlag);
+
+            return result;
         }
 
         /// <summary>
@@ -210,12 +217,12 @@ namespace WodiLib.IO
 
             // 動作指定コマンド
             var reader = new CharaMoveCommandListReader(status, commandLength);
-            var result = reader.Read();
+            var result = reader.Read().Cast<ICharaMoveCommandSettings>().ToList();
 
             WodiLibLogger.Debug(FileIOMessage.EndCommonRead(typeof(EventCommandListReader),
                 "動作コマンドリスト"));
 
-            return new CharaMoveCommandList(result);
+            return new CharaMoveCommandList(new CharaMoveCommandListSettings(result));
         }
     }
 }

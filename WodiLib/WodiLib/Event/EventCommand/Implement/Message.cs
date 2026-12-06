@@ -8,103 +8,225 @@
 
 using System;
 using System.ComponentModel;
+using System.Diagnostics.Contracts;
 using System.Linq;
-using WodiLib.Project;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・文章の表示
-    /// </summary>
-    [Serializable]
-    public class Message : EventCommandBase
+    [Model(Description = "イベントコマンド・文章の表示")]
+    public partial class Message
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Constants
 
-        private const string EventCommandSentenceFormat = "■文章:{0}";
-
-        private const string EventCommandSentenceFormatNewLine = "\\n";
+        #region private
 
         private const string EventCodeStringFormatNewLine = "<\\n>";
 
+        #endregion
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
+
+        #region Properties
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => NumberVariableCount;
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => StringVariableCount;
+
+        /// <summary>表示文字列</summary>
+        /// <exception cref="PropertyNullException">
+        ///     <see langword="null"/>をセットしようとした場合。
+        /// </exception>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "\"\"")]
+        public string Text
+        {
+            [Pure] get => text;
+            set
+            {
+                ThrowHelper.ValidatePropertyNotNull(value is null, nameof(Text));
+
+                SetField(ref text, value);
+            }
+        }
+
+        #endregion
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
-        public override EventCommandCode EventCommandCode => EventCommandCode.Message;
+        #region Fields
 
-        /// <inheritdoc />
-        public override byte NumberVariableCount => 0x01;
+        private string text;
 
-        /// <inheritdoc />
-        public override byte StringVariableCount => 0x01;
+        #endregion
 
-        /// <inheritdoc />
-        protected override EventCommandColorSet EventCommandColorSet
-            => EventCommandColorSet.Black;
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
+        #region Constructors
+
+        #region Required
+
         /// <summary>
-        /// インデックスを指定して数値変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public Message(IMessageSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Text is null,
+                nameof(settings),
+                nameof(settings.Text)
+            );
+
+            text = settings.Text;
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => 0x01,
+                stringVariableCountGetter: () => 0x01,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
+        }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public Message() : this(new MessageSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <summary>
+        ///     インデックスを指定して数値変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
         /// </summary>
         /// <param name="index">[Range(0, 0)] インデックス</param>
         /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override int GetSafetyNumberVariable(int index)
+        [ImmutableMethod]
+        [Pure]
+        public int GetSafetyNumberVariable(int index)
         {
             if (index == 0) return EventCommandCode.Code;
             throw new ArgumentOutOfRangeException(
-                ErrorMessage.OutOfRange(nameof(index), 0, 0, index));
+                ErrorMessage.OutOfRange(nameof(index), 0, 0, index)
+            );
         }
 
-        /// <inheritdoc />
         /// <summary>
-        /// 数値変数を設定する。
+        ///     インデックスを指定して文字列変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
         /// </summary>
-        /// <param name="index">[Range(1, 0)] インデックス</param>
+        /// <param name="index">[Range(0, 0)] インデックス</param>
+        /// <returns>インデックスに対応した値</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
+        [EditorBrowsable(EditorBrowsableState.Advanced)]
+        [ImmutableMethod]
+        [Pure]
+        public string GetSafetyStringVariable(int index)
+        {
+            if (index == 0) return Text;
+            throw new ArgumentOutOfRangeException(
+                ErrorMessage.OutOfRange(nameof(index), 0, 0, index)
+            );
+        }
+
+        /// <summary>
+        ///     数値変数を設定する。
+        /// </summary>
+        /// <param name="index">[Range(-, -)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">常に</exception>
+        /// <exception cref="ArgumentOutOfRangeException">常に。</exception>
         [EditorBrowsable(EditorBrowsableState.Never)]
-        public override void SetSafetyNumberVariable(int index, int value)
+        public void SetSafetyNumberVariable(int index, int value)
         {
             throw new ArgumentOutOfRangeException();
         }
 
-        /// <inheritdoc />
         /// <summary>
-        /// インデックスを指定して文字列変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
-        /// </summary>
-        /// <param name="index">[Range(0, 0)] インデックス</param>
-        /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
-        [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override string GetSafetyStringVariable(int index)
-        {
-            if (index == 0) return Text;
-            throw new ArgumentOutOfRangeException(
-                ErrorMessage.OutOfRange(nameof(index), 0, 0, index));
-        }
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 文字列変数を設定する。
+        ///     文字列変数を設定する。
         /// </summary>
         /// <param name="index">[Range(0, 0)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
-        /// <exception cref="ArgumentNullException">valueがnull</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="value"/> が <see langword="null"/> の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override void SetSafetyStringVariable(int index, string value)
+        public void SetSafetyStringVariable(int index, string value)
         {
-            if (value is null) throw new ArgumentNullException(ErrorMessage.NotNull(nameof(value)));
+            ThrowHelper.ValidateArgumentNotNull(value is null, nameof(value));
+
             if (index == 0)
             {
                 Text = value;
@@ -112,61 +234,62 @@ namespace WodiLib.Event.EventCommand
             }
 
             throw new ArgumentOutOfRangeException(
-                ErrorMessage.OutOfRange(nameof(index), 0, 0, index));
+                ErrorMessage.OutOfRange(nameof(index), 0, 0, index)
+            );
         }
 
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandMainSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
         {
-            var replacedText = Text.Replace("\r\n", EventCommandSentenceFormatNewLine)
-                .Replace("\n", EventCommandSentenceFormatNewLine);
-            return string.Format(EventCommandSentenceFormat, replacedText);
         }
 
-        /// <inheritdoc />
-        public override string ToEventCodeString()
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(IMessageSettings? other)
         {
-            var numArgs = AllNumberArgList.Where((_, idx) => idx != 0)
-                .Select(x => x.ToString()).ToList();
-            var strArgs = AllStringArgList.Select((x, idx) =>
-            {
-                if (idx != 0) return $"\"{x}\"";
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && Text == other.Text
+                ;
+        }
 
-                // idx == 0 のとき、テキスト（改行コードを文字列に置換）
-                return $"\"{x}\"".Replace("\n", EventCodeStringFormatNewLine);
-            }).ToList();
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        [Pure]
+        public string ToEventCodeString()
+        {
+            var numArgs = AllNumberArgs.Where((_, idx) => idx != 0)
+                .Select(x => x.ToString())
+                .ToList();
+            var strArgs = AllStringArgs.Select((x, idx) =>
+                    {
+                        if (idx != 0) return $"\"{x}\"";
 
-            return string.Format(CommandCodeFormat,
+                        // idx == 0 のとき、テキスト（改行コードを文字列に置換）
+                        return $"\"{x}\"".Replace("\n", EventCodeStringFormatNewLine);
+                    }
+                )
+                .ToList();
+
+            return string.Format(
+                EventCommand.CommandCodeFormat,
                 RawEventCommandCode,
-                numArgs.Count, strArgs.Count,
+                numArgs.Count,
+                strArgs.Count,
                 Indent,
                 string.Join(",", numArgs),
                 string.Join(",", strArgs),
-                ExpansionString);
+                ExpansionString
+            );
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #endregion
 
-        private string text = "";
-
-        /// <summary>表示文字列</summary>
-        /// <exception cref="PropertyNullException">nullをセットした場合</exception>
-        public string Text
-        {
-            get => text;
-            set
-            {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(Text)));
-                text = value;
-                NotifyPropertyChanged();
-            }
-        }
+        #endregion
     }
 }

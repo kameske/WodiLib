@@ -8,100 +8,70 @@
 
 using System;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
-using System.Linq;
-using System.Runtime.Serialization;
-using System.Text;
-using WodiLib.Cmn;
-using WodiLib.Event.CharaMoveCommand;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <summary>
-    /// イベントコマンド・動作指定
-    /// </summary>
-    [Serializable]
-    public class MoveRoute : EventCommandBase, ISerializable
+    [Model(Description = "イベントコマンド・動作指定")]
+    public partial class MoveRoute
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Properties
 
-        private const string EventCommandSentenceFormat = "■動作指定：{2}{0} / {1}";
+        #region public
 
-        private const string EventCommandSentenceTargetThisEvent = "このイベント";
-        private const string EventCommandSentenceTargetHero = "主人公";
-        private const string EventCommandSentenceTargetMember = "仲間{0}";
-        private const string EventCommandSentenceTargetMapEvent = "Ev{0}";
-        private const string EventCommandSentenceTargetVarAddress = "ｷｬﾗ[{0}]";
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => NumberVariableCount;
 
-        private const string EventCommandSentenceWait = "[ｳｪｲﾄ] ";
-        private const string EventCommandSentenceNonWait = "";
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => StringVariableCount;
 
-        private const int TargetHero = -2;
-        private const int TargetThisEvent = -1;
-
-        private const int EventCommandSentenceMaxLength = 200;
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        public override EventCommandCode EventCommandCode => EventCommandCode.MoveRoute;
-
-        /// <inheritdoc />
-        public override bool HasActionEntry => true;
-
-        private ActionEntry actionEntry = new ActionEntry();
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        /// <summary>動作指定</summary>
-        /// <exception cref="PropertyNullException">nullをセットした場合</exception>
-        [NotNull]
-        public override ActionEntry? ActionEntry
+        /// <summary>[NotNull] 動作指定</summary>
+        /// <exception cref="PropertyNullException">
+        ///     <see langword="null"/>をセットしようとした場合。
+        /// </exception>
+        [ImmutableProperty(ReturnType = typeof(ReadOnlyActionEntry))]
+        [SettingsProperty(
+                ReturnType = typeof(IActionEntrySettings),
+                DefaultValue = "new ActionEntry()"
+            ),
+        ]
+        public ActionEntry ActionEntry
         {
-            get => actionEntry;
+            [Pure] get => actionEntry;
             set
             {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(ActionEntry)));
-                actionEntry = value;
-                actionEntry.Owner = Owner;
-                NotifyPropertyChanged();
+                ThrowHelper.ValidatePropertyNotNull(value is null, nameof(ActionEntry));
+
+                // 値が等しくても別インスタンスであれば差し替える（差し替えたインスタンスの編集を反映させるため）
+                // 差し替えた場合は、変更を通知する前に所有者を設定する
+                SetField(ref actionEntry, value, ReferenceEquals, (_, newValue) => newValue.Owner = Owner);
             }
         }
-
-        private int target;
 
         /// <summary>対象イベントID</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
         public int Target
         {
-            get => target;
-            set
-            {
-                target = value;
-                NotifyPropertyChanged();
-            }
+            [Pure] get => target;
+            set => SetField(ref target, value);
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Internal Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #endregion
 
-        private TargetAddressOwner? owner;
+        #region internal
 
         /// <summary>所有イベント種別</summary>
+        // TODO: AddValue, AssignValue のためにプロパティとして定義しているが、この形が妥当か見直しが必要
         internal TargetAddressOwner? Owner
         {
-            get => owner;
+            [Pure] get => owner;
             set
             {
                 owner = value;
@@ -109,56 +79,122 @@ namespace WodiLib.Event.EventCommand
             }
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Override Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #endregion
 
-        /// <inheritdoc />
-        public override byte NumberVariableCount => 0x02;
-
-        /// <inheritdoc />
-        public override byte StringVariableCount => 0x00;
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
-        protected override EventCommandColorSet EventCommandColorSet
-            => EventCommandColorSet.Black;
+        #region Fields
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        private ActionEntry actionEntry;
+        private int target;
+        private TargetAddressOwner? owner;
 
-        /// <summary>所有イベント保持フラグ</summary>
-        private bool HasOwner => !(owner is null);
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Constructor
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Constructors
+
+        #region Required
 
         /// <summary>
-        /// コンストラクタ
+        ///     コンストラクタ
         /// </summary>
-        public MoveRoute()
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public MoveRoute(IMoveRouteSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ActionEntry is null,
+                nameof(settings),
+                nameof(settings.ActionEntry)
+            );
+
+            actionEntry = new ActionEntry(settings.ActionEntry);
+            target = settings.Target;
+            owner = actionEntry.Owner;
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: () => 0x02,
+                stringVariableCountGetter: () => 0x00,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
+        }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public MoveRoute() : this(new MoveRouteSettings())
         {
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Override Method
+        #endregion
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
+
+        #region Methods
+
+        #region public
+
         /// <summary>
-        /// インデックスを指定して数値変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     インデックスを指定して数値変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
         /// </summary>
         /// <param name="index">[Range(0, 1)] インデックス</param>
         /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override int GetSafetyNumberVariable(int index)
+        [ImmutableMethod]
+        [Pure]
+        public int GetSafetyNumberVariable(int index)
         {
             switch (index)
             {
@@ -170,19 +206,36 @@ namespace WodiLib.Event.EventCommand
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 0, 1, index));
+                        ErrorMessage.OutOfRange(nameof(index), 0, 1, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
         /// <summary>
-        /// 数値変数を設定する。
+        ///     インデックスを指定して文字列変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        /// </summary>
+        /// <param name="index">[Range(-, -)] インデックス</param>
+        /// <returns>インデックスに対応した値</returns>
+        /// <exception cref="ArgumentOutOfRangeException">常に。</exception>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        [ImmutableMethod]
+        [Pure]
+        public string GetSafetyStringVariable(int index)
+        {
+            throw new ArgumentOutOfRangeException();
+        }
+
+        /// <summary>
+        ///     数値変数を設定する。
         /// </summary>
         /// <param name="index">[Range(1, 1)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override void SetSafetyNumberVariable(int index, int value)
+        public void SetSafetyNumberVariable(int index, int value)
         {
             if (index == 1)
             {
@@ -191,134 +244,45 @@ namespace WodiLib.Event.EventCommand
             }
 
             throw new ArgumentOutOfRangeException(
-                ErrorMessage.OutOfRange(nameof(index), 1, 1, index));
+                ErrorMessage.OutOfRange(nameof(index), 1, 1, index)
+            );
         }
 
-        /// <inheritdoc />
         /// <summary>
-        /// インデックスを指定して文字列変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     文字列変数を設定する。
         /// </summary>
-        /// <param name="index">[Range(0, -)] インデックス</param>
-        /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">常に</exception>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public override string GetSafetyStringVariable(int index)
-        {
-            throw new ArgumentOutOfRangeException();
-        }
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 文字列変数を設定する。
-        /// </summary>
-        /// <param name="index">[Range(0, -)] インデックス</param>
+        /// <param name="index">[Range(-, -)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">常に</exception>
+        /// <exception cref="ArgumentOutOfRangeException">常に。</exception>
         [EditorBrowsable(EditorBrowsableState.Never)]
-        public override void SetSafetyStringVariable(int index, string value)
+        public void SetSafetyStringVariable(int index, string value)
         {
             throw new ArgumentOutOfRangeException();
         }
 
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandMainSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
         {
-            var targetName = GetTargetEventName(resolver, type, desc);
-            var moveRouteStr = ActionEntry.GetEventCommandSentence(resolver, type, desc);
-            var waitStr = ActionEntry.IsWaitForComplete
-                ? EventCommandSentenceWait
-                : EventCommandSentenceNonWait;
-
-            var result = string.Format(EventCommandSentenceFormat,
-                targetName, moveRouteStr, waitStr);
-
-            // イベントコマンド文字列を省略しない場合はこの時点の文字列を返せばよい
-            if (desc?.IsOutputFullSentence ?? false)
-            {
-                return result;
-            }
-
-            var encode = Encoding.GetEncoding("Shift_Jis");
-
-            var resultBytes = encode.GetBytes(result);
-
-            if (resultBytes.Length <= EventCommandSentenceMaxLength) return result;
-
-            // 文字列長が指定長を超過する場合、指定長まで切り詰めて末尾に "..." / ".." を付与する
-            var chars = encode.GetChars(resultBytes.Take(EventCommandSentenceMaxLength).ToArray());
-            var charList = chars.ToList();
-            chars = charList.ToArray();
-
-            var manufacturedStr = new string(chars);
-
-            var sb = new StringBuilder();
-            sb.Append(manufacturedStr);
-
-            var appendStr = manufacturedStr.EndsWith("・")
-                ? ".."
-                : "...";
-
-            sb.Append(appendStr);
-
-            return sb.ToString();
         }
 
-        private string GetTargetEventName(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(IMoveRouteSettings? other)
         {
-            if (Target.IsVariableAddressSimpleCheck())
-            {
-                var targetName = resolver.GetNumericVariableAddressStringIfVariableAddress(Target, type, desc);
-                return string.Format(EventCommandSentenceTargetVarAddress, targetName);
-            }
-
-            if (Target == TargetThisEvent) return EventCommandSentenceTargetThisEvent;
-            if (Target == TargetHero) return EventCommandSentenceTargetHero;
-
-            if (Target < -1)
-            {
-                var memberNumber = (Target + 2) * -1;
-                return string.Format(EventCommandSentenceTargetMember, memberNumber);
-            }
-
-            return string.Format(EventCommandSentenceTargetMapEvent, Target);
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && ActionEntry.ItemEquals(other.ActionEntry)
+                   && Target == other.Target
+                ;
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Serializable
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #endregion
 
-        /// <summary>
-        /// オブジェクトをシリアル化するために必要なデータを設定する。
-        /// </summary>
-        /// <param name="info">デシリアライズ情報</param>
-        /// <param name="context">コンテキスト</param>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public void GetObjectData(SerializationInfo info, StreamingContext context)
-        {
-            info.AddValue(nameof(actionEntry), actionEntry);
-            info.AddValue(nameof(Target), Target);
-            info.AddValue(nameof(HasOwner), HasOwner);
-            if (HasOwner) info.AddValue(nameof(owner), owner!.Id);
-        }
-
-        /// <summary>
-        /// コンストラクタ
-        /// </summary>
-        /// <param name="info">デシリアライズ情報</param>
-        /// <param name="context">コンテキスト</param>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected MoveRoute(SerializationInfo info, StreamingContext context)
-        {
-            actionEntry = info.GetValue<ActionEntry>(nameof(actionEntry));
-            Target = info.GetInt32(nameof(Target));
-            var savedOwner = info.GetBoolean(nameof(HasOwner));
-            if (savedOwner) owner = TargetAddressOwner.FromId(info.GetValue<string>(nameof(owner)));
-        }
+        #endregion
     }
 }

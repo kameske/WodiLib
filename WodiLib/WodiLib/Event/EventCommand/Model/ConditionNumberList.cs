@@ -8,83 +8,145 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using WodiLib.SourceGenerator.Domain.Collection.Attributes;
 using WodiLib.Sys;
 using WodiLib.Sys.Collections;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <summary>
-    /// 条件（変数）条件リスト
-    /// </summary>
-    public class ConditionNumberList : RestrictedCapacityList<ConditionNumberDesc, ConditionNumberList>
+    public partial record ConditionNumberListSettings
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //      Public Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <summary>最大容量</summary>
-        public static int MaxCapacity => 15;
-
-        /// <summary>最小容量</summary>
-        public static int MinCapacity => 1;
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //      Constructor
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
         /// <summary>
-        /// コンストラクタ
+        ///     最小要素を持つコンストラクタ
         /// </summary>
-        public ConditionNumberList()
+        public ConditionNumberListSettings() : this(
+            ConditionNumberList.MinCapacity
+                .Iterate<IConditionNumberDescSettings>(_ => new ConditionNumberDescSettings())
+                .ToList()
+        )
         {
         }
+    }
+
+    [RestrictedCapacityListImplementTemplate(
+        Description = "条件（変数）条件リスト",
+        ElementType = typeof(ConditionNumberDesc),
+        ReadOnlyElementType = typeof(ReadOnlyConditionNumberDesc),
+        SettingsType = typeof(IConditionNumberDescSettings),
+        MaxCapacity = 15,
+        MinCapacity = 1
+    )]
+    public partial class ConditionNumberList
+    {
+        #region Constructors
+
+        #region Required
 
         /// <summary>
-        /// コンストラクタ
+        ///     コンストラクタ
         /// </summary>
-        /// <param name="items">初期条件（変数）条件リスト</param>
+        /// <param name="settings">設定DTO</param>
         /// <exception cref="ArgumentNullException">
-        ///     itemsがnullの場合、
-        ///     またはitems中にnullが含まれる場合
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
         /// </exception>
-        /// <exception cref="InvalidOperationException">itemsの要素数が不適切な場合</exception>
-        public ConditionNumberList(IEnumerable<ConditionNumberDesc> items) : base(items)
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に不適切な <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public ConditionNumberList(IConditionNumberListSettings settings)
+            : this(
+                ValidateInitSettings(settings),
+                BuildSimpleList,
+                BuildItemFromSettings
+            )
         {
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Override Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 容量最大値を返す。
-        /// </summary>
-        /// <returns>容量最大値</returns>
-        public override int GetMaxCapacity() => MaxCapacity;
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 容量最小値を返す。
-        /// </summary>
-        /// <returns>容量最小値</returns>
-        public override int GetMinCapacity() => MinCapacity;
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 格納対象のデフォルトインスタンスを生成する。
-        /// </summary>
-        /// <param name="index">挿入インデックス</param>
-        /// <returns>デフォルトインスタンス</returns>
-        protected override ConditionNumberDesc MakeDefaultItem(int index) => new ConditionNumberDesc();
-
-        public override bool ItemEquals(ConditionNumberList? other)
+        private static IConditionNumberListSettings ValidateInitSettings(IConditionNumberListSettings settings)
         {
-            throw new NotImplementedException();
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Settings is null,
+                nameof(settings),
+                nameof(settings.Settings)
+            );
+            ThrowHelper.ValidateArgumentPropertyItemsHasNotNull(
+                settings.Settings.HasNullItem(),
+                nameof(settings),
+                nameof(settings.Settings)
+            );
+
+            return settings;
         }
+
+        private static SimpleList<ConditionNumberDesc> BuildSimpleList(
+            IEnumerable<IConditionNumberDescSettings> settings
+        )
+        {
+            return new SimpleList<ConditionNumberDesc>(
+                valueBuilder: new SimpleListValueBuilder<ConditionNumberDesc>(_ => new ConditionNumberDesc()),
+                initValues: settings.Select((setting, i) => BuildItemFromSettings(i, setting))
+            );
+        }
+
+        /*
+         * SourceGenerator が作成する RequiredConstructor で使用されるメソッド。
+         * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
+         */
+        private static ConditionNumberDesc BuildItemFromSettings(int index, IConditionNumberDescSettings settings)
+        {
+            return new ConditionNumberDesc(settings);
+        }
+
+        /*
+         * SourceGenerator が作成する RequiredConstructor で使用されるメソッド。
+         * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
+         */
+        private IWodiLibListValidator<IConditionNumberListSettings, IConditionNumberDescSettings> BuildValidator(
+            IConditionNumberListSettings _
+        )
+        {
+            return new RestrictedCapacityListValidator<IConditionNumberListSettings, IConditionNumberDescSettings>(
+                countGetter: () => Count,
+                minCapacityGetter: GetMinCapacity,
+                maxCapacityGetter: GetMaxCapacity
+            );
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public ConditionNumberList() : this(new ConditionNumberListSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <inheritdoc/>
+        public bool ItemEquals(IConditionNumberListSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            if (ReferenceEquals(this, other)) return true;
+            return Settings.SequenceEqual(
+                other.Settings,
+                EqualityComparerFactory.Create<IConditionNumberDescSettings>()
+            );
+        }
+
+        #endregion
+
+        #endregion
     }
 }

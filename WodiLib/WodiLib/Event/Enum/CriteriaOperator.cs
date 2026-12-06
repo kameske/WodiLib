@@ -6,7 +6,10 @@
 // see LICENSE file
 // ========================================
 
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
 namespace WodiLib.Event
@@ -14,7 +17,8 @@ namespace WodiLib.Event
     /// <summary>
     ///     条件演算子
     /// </summary>
-    public class CriteriaOperator : TypeSafeEnum<CriteriaOperator>
+    [TypeSafeEnumJsonConvert]
+    public partial class CriteriaOperator : TypeSafeEnum<CriteriaOperator>
     {
         /// <summary>より大きい</summary>
         public static readonly CriteriaOperator Above;
@@ -39,6 +43,9 @@ namespace WodiLib.Event
 
         /// <summary>デフォルト値</summary>
         public static readonly CriteriaOperator Default;
+
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<CriteriaOperator> AllItems => EnumItems.AllEnums;
 
         /// <summary>値</summary>
         public byte Code { get; }
@@ -65,9 +72,23 @@ namespace WodiLib.Event
         /// </summary>
         /// <param name="code">バイト値</param>
         /// <returns>インスタンス</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="code"/> が <see cref="CriteriaOperator"/> の値として不適切な場合。
+        /// </exception>
         public static CriteriaOperator FromByte(byte code)
         {
-            return AllItems.First(x => x.Code == code);
+            try
+            {
+                return AllItems.First(x => x.Code == code);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(CriteriaOperator), "バイト値")
+                );
+            }
         }
     }
 }

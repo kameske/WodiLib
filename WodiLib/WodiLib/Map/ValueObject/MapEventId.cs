@@ -6,7 +6,6 @@
 // see LICENSE file
 // ========================================
 
-using System.Collections.Generic;
 using WodiLib.Sys;
 
 namespace WodiLib.Map
@@ -15,20 +14,19 @@ namespace WodiLib.Map
     ///     [Range(-1, 9999)] マップイベントID
     /// </summary>
     [CommonIntValueObject(MinValue = -1, MaxValue = 9999)]
-    public partial class MapEventId
+    public partial record MapEventId
     {
+        /// <summary>デフォルト値</summary>
+        public static readonly MapEventId Default = new();
+
         /// <summary>"このマップイベントID"を示すインスタンス</summary>
         public static MapEventId ThisMapEvent = new(-1);
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
         /// <summary>
-        ///     byte配列に変換する。
+        ///     コンストラクタ
         /// </summary>
-        /// <param name="endian">エンディアン</param>
-        /// <returns>byte配列</returns>
-        public IEnumerable<byte> ToBytes(Endian endian) => RawValue.ToBytes(endian);
+        public MapEventId() : this(0)
+        {
+        }
     }
 }

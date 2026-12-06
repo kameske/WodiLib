@@ -8,63 +8,195 @@
 
 using System;
 using System.ComponentModel;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・ピクチャ（ディレイリセット）
-    /// </summary>
-    [Serializable]
-    public class PictureDelayReset : EventCommandBase
+    [Model(Description = "イベントコマンド・ピクチャ（ディレイリセット）")]
+    public partial class PictureDelayReset
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Constants
 
-        private const string EventCommandSentenceFormat
-            = "■ﾋﾟｸﾁｬ[ﾃﾞｨﾚｲ内容ﾘｾｯﾄ]：{0} {1}";
+        private const byte ExecCode = 0x03;
+        private const byte FlagMultiTarget = 0x01;
 
-        private const string EventCommandSentenceSingleTarget = "";
-        private const string EventCommandSentenceMultiTarget = "～ {0} ";
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
+
+        #region Properties
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => 0x03;
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => StringVariableCount;
+
+        /// <summary>ピクチャ番号</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int PictureNumber
+        {
+            [Pure] get => pictureNumber;
+            set => SetField(ref pictureNumber, value);
+        }
+
+        /// <summary>連続ピクチャ操作フラグ</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
+        public bool IsMultiTarget
+        {
+            [Pure] get => isMultiTarget;
+            set
+            {
+                PropertyChangeNotificationHelper.ProcessWithOtherPropertyChangeNotification(
+                    new PropertyChangeNotificationHelper.WatchPropertyInfo[]
+                    {
+                        (nameof(NumberVariableCount), () => NumberVariableCount),
+                    },
+                    () => SetField(ref isMultiTarget, value),
+                    NotifyPropertyChanged
+                );
+            }
+        }
+
+        /// <summary>連続ピクチャ数</summary>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "0")]
+        public int SequenceValue
+        {
+            [Pure] get => sequenceValue;
+            set => SetField(ref sequenceValue, value);
+        }
+
+        #endregion
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
-        public override EventCommandCode EventCommandCode => EventCommandCode.Picture;
+        #region Fields
 
-        /// <inheritdoc />
-        public override byte NumberVariableCount => (byte) (IsMultiTarget ? 0x04 : 0x03);
+        private int pictureNumber;
+        private bool isMultiTarget;
+        private int sequenceValue;
 
-        /// <inheritdoc />
-        public override byte StringVariableCount => 0x00;
+        // 以下値記憶用変数
+        private byte intValue1_0UpperCode;
+        private byte intValue1_1Code;
+        private byte intValue1_2Code;
+        private byte intValue1_3EtcCode;
 
-        /// <inheritdoc />
-        /// <summary>数値変数最小個数</summary>
-        public override byte NumberVariableCountMin => 0x03;
+        #endregion
 
-        /// <inheritdoc />
-        protected override EventCommandColorSet EventCommandColorSet
-            => EventCommandColorSet.BrightGreen;
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
 
-        /// <inheritdoc />
+        #region Constructors
+
+        #region Required
+
         /// <summary>
-        /// インデックスを指定して数値変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     コンストラクタ
+        /// </summary>
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public PictureDelayReset(IPictureDelayResetSettings settings)
+        {
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+            pictureNumber = settings.PictureNumber;
+            isMultiTarget = settings.IsMultiTarget;
+            sequenceValue = settings.SequenceValue;
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: GetNumberVariableCount,
+                stringVariableCountGetter: () => 0x00,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            PropagatePropertyChangeEvent();
+        }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public PictureDelayReset() : this(new PictureDelayResetSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <summary>
+        ///     インデックスを指定して数値変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
         /// </summary>
         /// <param name="index">[Range(0, 2～3)] インデックス</param>
         /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override int GetSafetyNumberVariable(int index)
+        [ImmutableMethod]
+        [Pure]
+        public int GetSafetyNumberVariable(int index)
         {
             if (index < 0 || NumberVariableCount <= index)
                 throw new ArgumentOutOfRangeException(
-                    ErrorMessage.OutOfRange(nameof(index), 0, NumberVariableCount, index));
+                    ErrorMessage.OutOfRange(nameof(index), 0, NumberVariableCount, index)
+                );
             switch (index)
             {
                 case 0:
@@ -72,11 +204,14 @@ namespace WodiLib.Event.EventCommand
 
                 case 1:
                 {
-                    var byte0 = (byte) (ExecCode + intValue1_0UpperCode);
+                    var byte0 = (byte)(ExecCode + intValue1_0UpperCode);
                     var byte1 = intValue1_1Code;
                     var byte2 = intValue1_2Code;
-                    var byte3 = (byte) ((byte) (IsMultiTarget ? 0x01 : 0x00) + intValue1_3EtcCode);
-                    return new[] {byte0, byte1, byte2, byte3}.ToInt32(Endian.Environment);
+                    var byte3 = (byte)((byte)(IsMultiTarget
+                                           ? 0x01
+                                           : 0x00)
+                                       + intValue1_3EtcCode);
+                    return new[] { byte0, byte1, byte2, byte3 }.ToInt32(Endian.Little);
                 }
 
                 case 2:
@@ -87,33 +222,40 @@ namespace WodiLib.Event.EventCommand
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        ErrorMessage.OutOfRange(nameof(index), 0, NumberVariableCount, index));
+                        ErrorMessage.OutOfRange(nameof(index), 0, NumberVariableCount, index)
+                    );
             }
         }
 
-        /// <inheritdoc />
+
         /// <summary>
-        /// 数値変数を設定する。
+        ///     数値変数を設定する。
         /// </summary>
         /// <param name="index">[Range(1, 2～3)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">indexが指定範囲以外</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     <paramref name="index"/> が指定範囲外の場合。
+        /// </exception>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public override void SetSafetyNumberVariable(int index, int value)
+        public void SetSafetyNumberVariable(int index, int value)
         {
             if (index < 1 || NumberVariableCount <= index)
                 throw new ArgumentOutOfRangeException(
-                    ErrorMessage.OutOfRange(nameof(index), 1, NumberVariableCount, index));
+                    ErrorMessage.OutOfRange(nameof(index), 1, NumberVariableCount, index)
+                );
             switch (index)
             {
                 case 1:
                 {
-                    var bytes = value.ToBytes(Endian.Environment);
-                    intValue1_0UpperCode = (byte) (bytes[0] & 0xF0);
+                    var bytes = value.ToBytes(Endian.Little);
+                    intValue1_0UpperCode = (byte)(bytes[0] & 0xF0);
                     intValue1_1Code = bytes[1];
                     intValue1_2Code = bytes[2];
-                    IsMultiTarget = (byte) (bytes[3] & FlagMultiTarget) != 0;
-                    intValue1_3EtcCode = (byte) (bytes[3] - (byte) (IsMultiTarget ? FlagMultiTarget : 0));
+                    IsMultiTarget = (byte)(bytes[3] & FlagMultiTarget) != 0;
+                    intValue1_3EtcCode = (byte)(bytes[3]
+                                                - (byte)(IsMultiTarget
+                                                    ? FlagMultiTarget
+                                                    : 0));
                     return;
                 }
 
@@ -130,108 +272,70 @@ namespace WodiLib.Event.EventCommand
             }
         }
 
-        /// <inheritdoc />
+
         /// <summary>
-        /// インデックスを指定して文字列変数を取得する。
-        /// ウディタ標準仕様でサポートしているインデックスのみ取得可能。
+        ///     インデックスを指定して文字列変数を取得する。
+        ///     ウディタ標準仕様でサポートしているインデックスのみ取得可能。
         /// </summary>
-        /// <param name="index">[Range(0, -)] インデックス</param>
+        /// <param name="index">[Range(-, -)] インデックス</param>
         /// <returns>インデックスに対応した値</returns>
-        /// <exception cref="ArgumentOutOfRangeException">常に</exception>
+        /// <exception cref="ArgumentOutOfRangeException">常に。</exception>
         [EditorBrowsable(EditorBrowsableState.Never)]
-        public override string GetSafetyStringVariable(int index)
+        [ImmutableMethod]
+        [Pure]
+        public string GetSafetyStringVariable(int index)
         {
             throw new ArgumentOutOfRangeException();
         }
 
-        /// <inheritdoc />
+
         /// <summary>
-        /// 文字列変数を設定する。
+        ///     文字列変数を設定する。
         /// </summary>
-        /// <param name="index">[Range(0, -)] インデックス</param>
+        /// <param name="index">[Range(-, -)] インデックス</param>
         /// <param name="value">設定値</param>
-        /// <exception cref="ArgumentOutOfRangeException">常に</exception>
+        /// <exception cref="ArgumentOutOfRangeException">常に。</exception>
         [EditorBrowsable(EditorBrowsableState.Never)]
-        public override void SetSafetyStringVariable(int index, string value)
+        public void SetSafetyStringVariable(int index, string value)
         {
             throw new ArgumentOutOfRangeException();
         }
 
-        /// <inheritdoc />
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandMainSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
         {
-            var pictureNumberStr = resolver.GetNumericVariableAddressStringIfVariableAddress(PictureNumber, type, desc);
-            string pictureEndStr;
-            if (IsMultiTarget)
-            {
-                var pictureEndVarName =
-                    resolver.GetNumericVariableAddressStringIfVariableAddress(SequenceValue, type, desc);
-                pictureEndStr = string.Format(EventCommandSentenceMultiTarget, pictureEndVarName);
-            }
-            else
-            {
-                pictureEndStr = EventCommandSentenceSingleTarget;
-            }
-
-            return string.Format(EventCommandSentenceFormat,
-                pictureNumberStr, pictureEndStr);
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        private int pictureNumber;
-
-        /// <summary>ピクチャ番号</summary>
-        public int PictureNumber
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(IPictureDelayResetSettings? other)
         {
-            get => pictureNumber;
-            set
-            {
-                pictureNumber = value;
-                NotifyPropertyChanged();
-            }
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && PictureNumber == other.PictureNumber
+                   && IsMultiTarget == other.IsMultiTarget
+                   && SequenceValue == other.SequenceValue
+                ;
         }
 
-        private bool isMultiTarget;
+        #endregion
 
-        /// <summary>連続ピクチャ操作フラグ</summary>
-        public bool IsMultiTarget
+        #region private
+
+        private byte GetNumberVariableCount()
         {
-            get => isMultiTarget;
-            set
-            {
-                isMultiTarget = value;
-                NotifyPropertyChanged();
-                NotifyPropertyChanged(nameof(NumberVariableCount));
-            }
+            return (byte)(IsMultiTarget
+                ? 0x04
+                : 0x03);
         }
 
-        private int sequenceValue;
+        #endregion
 
-        /// <summary>連続ピクチャ数</summary>
-        public int SequenceValue
-        {
-            get => sequenceValue;
-            set
-            {
-                sequenceValue = value;
-                NotifyPropertyChanged();
-            }
-        }
-
-        private const byte ExecCode = 0x03;
-
-        private const byte FlagMultiTarget = 0x01;
-
-        // 以下値記憶用変数
-        private byte intValue1_0UpperCode;
-        private byte intValue1_1Code;
-        private byte intValue1_2Code;
-        private byte intValue1_3EtcCode;
+        #endregion
     }
 }

@@ -6,10 +6,10 @@
 // see LICENSE file
 // ========================================
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
     /// <summary>
-    /// イベントコマンドに関する定数
+    ///     イベントコマンドに関する定数
     /// </summary>
     public static class EventCommandConstant
     {
@@ -56,18 +56,18 @@ namespace WodiLib.Event.EventCommand
                     public static readonly int DataId = -3;
 
                     /// <summary>項目ID</summary>
-                    public static readonly int ItemId = -3;
+                    public static readonly int FieldId = -3;
                 }
 
                 /// <summary>データ番号またはデータ名取得</summary>
                 public static class GetDataX
                 {
                     /// <summary>項目ID</summary>
-                    public static readonly int ItemId = -3;
+                    public static readonly int FieldId = -3;
                 }
 
                 /// <summary>項目番号または項目名取得</summary>
-                public static class GetItemX
+                public static class GetFieldX
                 {
                     /// <summary>データID</summary>
                     public static readonly int DataId = -3;
@@ -80,14 +80,14 @@ namespace WodiLib.Event.EventCommand
                     public static readonly int DataId = -1;
 
                     /// <summary>項目ID</summary>
-                    public static readonly int ItemId = 0;
+                    public static readonly int FieldId = 0;
                 }
 
                 /// <summary>項目数取得</summary>
-                public static class GetItemLength
+                public static class GetFieldLength
                 {
                     /// <summary>項目ID</summary>
-                    public static readonly int ItemId = -1;
+                    public static readonly int FieldId = -1;
                 }
 
                 /// <summary>全データ初期化</summary>
@@ -97,14 +97,14 @@ namespace WodiLib.Event.EventCommand
                     public static readonly int DataId = -2;
 
                     /// <summary>項目ID</summary>
-                    public static readonly int ItemId = 0;
+                    public static readonly int FieldId = 0;
                 }
 
                 /// <summary>全項目初期化</summary>
                 public static class ClearField
                 {
                     /// <summary>項目ID</summary>
-                    public static readonly int ItemId = -2;
+                    public static readonly int FieldId = -2;
                 }
             }
 

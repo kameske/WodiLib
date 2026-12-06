@@ -7,132 +7,244 @@
 // ========================================
 
 using System;
-using System.ComponentModel;
-using WodiLib.Project;
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <inheritdoc />
-    /// <summary>
-    /// イベントコマンド・パーティ画像（画像指定削除）
-    /// </summary>
-    [Serializable]
-    public class PartyGraphicRemoveGraphic : PartyGraphicBase
+    [Model(Description = "イベントコマンド・パーティ画像（画像指定削除）")]
+    public partial class PartyGraphicRemoveGraphic
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Private Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        #region Properties
 
-        private const string EventCommandSentenceFormat
-            = "PTから[{0}]を全削除";
+        #region public
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     OverrideMethod
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => 0x02;
 
-        /// <inheritdoc />
-        public override byte NumberVariableCount => (byte) (IsTargetingValue ? 0x04 : 0x02);
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => 0x00;
 
-        /// <inheritdoc />
-        public override byte StringVariableCount => (byte) (IsTargetingValue ? 0x00 : 0x01);
-
-        /// <inheritdoc />
-        /// <summary>数値変数最小個数</summary>
-        public override byte NumberVariableCountMin => 0x02;
-
-        /// <inheritdoc />
-        /// <summary>文字列変数最小個数</summary>
-        public override byte StringVariableCountMin => 0x00;
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Property
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <summary>X人目</summary>
-        private int MemberId { get; set; }
-
-        private bool isTargetingValue;
-
-        /// <summary>処理対象数値変数指定フラグ（対象文字列指定のときfalse）</summary>
-        public override bool IsTargetingValue
+        /// <inheritdoc cref="PartyGraphicInternal.IsTargetingValue"/>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "false")]
+        public bool IsTargetingValue
         {
-            get => isTargetingValue;
-            set
-            {
-                isTargetingValue = value;
-                NotifyPropertyChanged();
-                NotifyPropertyChanged(nameof(NumberVariableCount));
-                NotifyPropertyChanged(nameof(StringVariableCount));
-            }
+            [Pure] get => PartyGraphicImpl.IsTargetingValue;
+            set => PartyGraphicImpl.IsTargetingValue = value;
         }
-
-        private readonly IntOrStr loadGraphic = (0, "");
 
         /// <summary>読み込み画像ファイル名または変数</summary>
-        /// <exception cref="PropertyNullException">nullをセットした場合</exception>
+        /// <exception cref="PropertyNullException">
+        ///     <see langword="null"/>をセットしようとした場合。
+        /// </exception>
+        [ImmutableProperty]
+        [SettingsProperty(DefaultValue = "\"\"")]
         public IntOrStr LoadGraphic
         {
-            get => loadGraphic;
+            [Pure] get => PartyGraphicImpl.Target;
             set
             {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(LoadGraphic)));
-                loadGraphic.Merge(value);
-                NotifyPropertyChanged();
+                ThrowHelper.ValidatePropertyNotNull(value is null, nameof(LoadGraphic));
+
+                PartyGraphicImpl.Target = value;
             }
         }
 
-        /// <summary>処理内容</summary>
-        protected override byte ExecCode
-        {
-            get => EventCommandConstant.PartyGraphic.ExecCode.RemoveGraphic;
-            set { }
-        }
+        #endregion
 
-        /// <summary>操作対象序列</summary>
-        protected override int TargetIndex
-        {
-            get => MemberId;
-            set => MemberId = value;
-        }
-
-        /// <summary>対象指定変数または対象ファイル名</summary>
-        /// <exception cref="PropertyNullException">nullをセットした場合</exception>
-        protected override IntOrStr Target
-        {
-            get => LoadGraphic;
-            set
-            {
-                if (value is null)
-                    throw new PropertyNullException(
-                        ErrorMessage.NotNull(nameof(Target)));
-                LoadGraphic = value;
-            }
-        }
+        #endregion
 
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Method
+
+        #region Fields
+
+        /// <summary>数値変数の数の通知元（値が変わったときだけ通知する）</summary>
+        private readonly Publisher<int> numberVariableCountPublisher;
+
+        /// <summary>文字列変数の数の通知元（値が変わったときだけ通知する）</summary>
+        private readonly Publisher<int> stringVariableCountPublisher;
+
+        #endregion
+
         // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Constructors
+
+        #region Required
 
         /// <summary>
-        /// イベントコマンド文字列の処理内容部分を生成する。
+        ///     コンストラクタ
         /// </summary>
-        /// <param name="resolver">名前解決クラスインスタンス</param>
-        /// <param name="type">イベント種別</param>
-        /// <param name="desc">付加情報</param>
-        /// <returns>イベントコマンド文字列の処理内容部分</returns>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        protected override string MakeEventCommandExecSentence(
-            EventCommandSentenceResolver resolver, EventCommandSentenceType type,
-            EventCommandSentenceResolveDesc? desc)
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public PartyGraphicRemoveGraphic(IPartyGraphicRemoveGraphicSettings settings)
         {
-            var removeStr = IsTargetingValue
-                ? resolver.GetNumericVariableAddressStringIfVariableAddress(LoadGraphic.ToInt(), type, desc)
-                : LoadGraphic.ToStr();
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.EventCommandCode is null,
+                nameof(settings),
+                nameof(settings.EventCommandCode)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Indent is null,
+                nameof(settings),
+                nameof(settings.Indent)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.ExpansionString is null,
+                nameof(settings),
+                nameof(settings.ExpansionString)
+            );
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.LoadGraphic is null,
+                nameof(settings),
+                nameof(settings.LoadGraphic)
+            );
 
-            return string.Format(EventCommandSentenceFormat, removeStr);
+            PartyGraphicImpl = new PartyGraphicInternal(
+                settings.EventCommandCode,
+                settings.IsTargetingValue,
+                targetIndex: 0,
+                target: settings.LoadGraphic,
+                execCodeGetter: () => EventCommandConstant.PartyGraphic.ExecCode.RemoveGraphic,
+                execCodeSetter: _ => { },
+                numberVariableCountGetter: GetNumberVariableCount,
+                stringVariableCountGetter: GetStringVariableCount
+            );
+
+            impl = new EventCommandInternal(
+                commandCode: settings.EventCommandCode,
+                indent: settings.Indent,
+                expansionString: settings.ExpansionString,
+                numberVariableCountGetter: GetNumberVariableCount,
+                stringVariableCountGetter: GetStringVariableCount,
+                safetyNumberVariableGetter: GetSafetyNumberVariable,
+                safetyStringVariableGetter: GetSafetyStringVariable,
+                safetyNumberVariableSetter: SetSafetyNumberVariable,
+                safetyStringVariableSetter: SetSafetyStringVariable
+            );
+
+            numberVariableCountPublisher = new Publisher<int>(NumberVariableCount);
+            stringVariableCountPublisher = new Publisher<int>(StringVariableCount);
+
+            PropagatePropertyChangeEvent();
         }
+
+        /// <summary>
+        ///     各プロパティのプロパティ変更通知を自身に伝播させる。
+        /// </summary>
+        private void PropagatePropertyChangeEvent()
+        {
+            PropagatePropertyChangeEvent(
+                PartyGraphicImpl,
+                (_, propertyName) =>
+                {
+                    return propertyName switch
+                    {
+                        nameof(PartyGraphicInternal.IsTargetingValue) => new[] { nameof(IsTargetingValue) },
+                        nameof(PartyGraphicInternal.Target) => new[] { nameof(LoadGraphic) },
+                        _ => Array.Empty<string>(),
+                    };
+                }
+            );
+            PartyGraphicImpl.PropertyChanged += (_, _) => PublishVariableCounts();
+            numberVariableCountPublisher.Subscribe(_ => NotifyPropertyChanged(nameof(NumberVariableCount)));
+            stringVariableCountPublisher.Subscribe(_ => NotifyPropertyChanged(nameof(StringVariableCount)));
+            PropagatePropertyChangeEvent(impl);
+        }
+
+        /// <summary>
+        ///     数値変数・文字列変数の数を通知元に渡す。前回と値が変わった場合だけ変更通知が発生する。
+        /// </summary>
+        private void PublishVariableCounts()
+        {
+            numberVariableCountPublisher.Publish(NumberVariableCount);
+            stringVariableCountPublisher.Publish(StringVariableCount);
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public PartyGraphicRemoveGraphic() : this(new PartyGraphicRemoveGraphicSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void OutputVersionWarningLogIfNeed()
+        {
+        }
+
+        /// <inheritdoc/>
+        [Pure]
+        public bool ItemEquals(IPartyGraphicRemoveGraphicSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            return RawEventCommandCode == other.RawEventCommandCode
+                   && Indent == other.Indent
+                   && ExpansionString.Equals(other.ExpansionString)
+                   && ExpansionNumberArgList.ItemEquals(other.ExpansionNumberArgList)
+                   && ExpansionStringArgList.ItemEquals(other.ExpansionStringArgList)
+                   && IsTargetingValue == other.IsTargetingValue
+                   && (
+                       IsTargetingValue
+                           ? LoadGraphic.HasInt
+                             && other.LoadGraphic.HasInt
+                             && LoadGraphic.ToInt() == other.LoadGraphic.ToInt()
+                           : LoadGraphic.HasStr
+                             && other.LoadGraphic.HasStr
+                             && LoadGraphic.ToStr() == other.LoadGraphic.ToStr()
+                   )
+                ;
+        }
+
+        #endregion
+
+        #region private
+
+        [Pure]
+        private byte GetNumberVariableCount()
+        {
+            return (byte)(IsTargetingValue
+                ? 0x04
+                : 0x02);
+        }
+
+        [Pure]
+        private byte GetStringVariableCount()
+        {
+            return (byte)(IsTargetingValue
+                ? 0x00
+                : 0x01);
+        }
+
+        #endregion
+
+        #endregion
     }
 }

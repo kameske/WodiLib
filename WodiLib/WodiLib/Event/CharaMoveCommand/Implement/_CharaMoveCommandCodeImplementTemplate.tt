@@ -1,0 +1,105 @@
+<#
+    /*
+// ========================================
+// Project Name : WodiLib
+// File Name    : _CharaMoveCommandCodeImplementTemplate.tt
+//
+// MIT License Copyright(c) 2019 kameske
+// see LICENSE file
+// ========================================
+動作指定コマンド実装クラスの以下のプロパティを実装するためのテンプレート。
+    - CommandCode(MutableModel, Props)
+*/
+#>
+<#@ template language="C#" #>
+<#
+            var sources = new[]
+            {
+                // className, commandCode
+                new[] { "AddValue", "AddValue" },
+                [ "ApproachEvent", "ApproachEvent" ],
+                [ "ApproachPosition", "ApproachPosition" ],
+                [ "AssignValue", "SubstituteValue" ],
+                [ "ChangeGraphic", "ChangeGraphic" ],
+                [ "ChangeHeight", "ChangeHeight" ],
+                [ "ChangePatternFifth", "ChangePatternFifth" ],
+                [ "ChangePatternFirst", "ChangePatternFirst" ],
+                [ "ChangePatternFourth", "ChangePatternFourth" ],
+                [ "ChangePatternSecond", "ChangePatternSecond" ],
+                [ "ChangePatternThird", "ChangePatternThird" ],
+                [ "ChangePenetration", "ChangePenetration" ],
+                [ "InvalidDrawForefront", "InvalidDrawForefront" ],
+                [ "InvalidFixDirection", "InvalidFixDirection" ],
+                [ "InvalidMoveAnimation", "InvalidMoveAnimation" ],
+                [ "InvalidReadinessAnimation", "InvalidReadinessAnimation" ],
+                [ "InvalidSnake", "InvalidSnake" ],
+                [ "Jump", "Jump" ],
+                [ "LookDown", "LookDown" ],
+                [ "LookLeft", "LookLeft" ],
+                [ "LookLeftDown", "LookLeftDown" ],
+                [ "LookLeftUp", "LookLeftUp" ],
+                [ "LookRight", "LookRight" ],
+                [ "LookRightDown", "LookRightDown" ],
+                [ "LookRightUp", "LookRightUp" ],
+                [ "LookUp", "LookUp" ],
+                [ "MoveAwayFromHero", "MoveAwayFromHero" ],
+                [ "MoveDown", "MoveDown" ],
+                [ "MoveLeft", "MoveLeft" ],
+                [ "MoveLeftDown", "MoveLeftDown" ],
+                [ "MoveLeftUp", "MoveLeftUp" ],
+                [ "MoveRandom", "MoveRandom" ],
+                [ "MoveRight", "MoveRight" ],
+                [ "MoveRightDown", "MoveRightDown" ],
+                [ "MoveRightUp", "MoveRightUp" ],
+                [ "MoveTowardHero", "MoveTowardHero" ],
+                [ "MoveUp", "MoveUp" ],
+                [ "PlaySE", "PlaySE" ],
+                [ "SetAnimateSpeed", "SetAnimateSpeed" ],
+                [ "SetMoveFrequency", "SetMoveFrequency" ],
+                [ "SetMoveSpeed", "SetMoveSpeed" ],
+                [ "SetStepFull", "SetStepFull" ],
+                [ "SetStepHalf", "SetStepHalf" ],
+                [ "StepBackward", "StepBackward" ],
+                [ "StepForward", "StepForward" ],
+                [ "TurnLeft", "TurnLeft" ],
+                [ "TurnLorR", "TurnLorR" ],
+                [ "TurnRandom", "TurnRandom" ],
+                [ "TurnRight", "TurnRight" ],
+                [ "TurnRound", "TurnRound" ],
+                [ "TurnTail", "TurnTail" ],
+                [ "ValidDrawForefront", "ValidDrawForefront" ],
+                [ "ValidFixDirection", "ValidFixDirection" ],
+                [ "ValidMoveAnimation", "ValidMoveAnimation" ],
+                [ "ValidReadinessAnimation", "ValidReadinessAnimation" ],
+                [ "ValidSnake", "ValidSnake" ],
+                [ "WaitMoveCommand", "Wait" ],
+            };
+#>
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
+
+namespace WodiLib.Event
+{
+<#
+            foreach (var source in sources)
+            {
+                var className = source[0];
+                var commandCode = source[1];
+#>
+    public partial class <#= className #>
+    {
+        /// <inheritdoc cref="CharaMoveCommand.CommandCode"/>
+        [ImmutableProperty]
+        [Pure]
+        public CharaMoveCommandCode CommandCode => CharaMoveCommandCode.<#= commandCode #>;
+    }
+    public partial record <#= className #>Settings
+    {
+        /// <inheritdoc/>
+        [Pure]
+        public CharaMoveCommandCode CommandCode => CharaMoveCommandCode.<#= commandCode #>;
+    }
+<#
+            }
+#>
+}

@@ -6,16 +6,20 @@
 // see LICENSE file
 // ========================================
 
-using System.ComponentModel;
+
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     変数操作＋・取得項目
     /// </summary>
-    public class NumberPlusCharaInfoType : TypeSafeEnum<NumberPlusCharaInfoType>
+    [TypeSafeEnumJsonConvert]
+    public partial class NumberPlusCharaInfoType : TypeSafeEnum<NumberPlusCharaInfoType>
     {
         /// <summary>X座標（標準）</summary>
         public static readonly NumberPlusCharaInfoType XPositionStandard;
@@ -71,68 +75,118 @@ namespace WodiLib.Event.EventCommand
         /// <summary>移動中？</summary>
         public static readonly NumberPlusCharaInfoType IsMoving;
 
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<NumberPlusCharaInfoType> AllItems => EnumItems.AllEnums;
+
         static NumberPlusCharaInfoType()
         {
-            XPositionStandard = new NumberPlusCharaInfoType(nameof(XPositionStandard), 0,
-                "X座標(標準)");
-            YPositionStandard = new NumberPlusCharaInfoType(nameof(YPositionStandard), 1,
-                "Y座標(標準)");
-            XPositionPrecise = new NumberPlusCharaInfoType(nameof(XPositionPrecise), 2,
-                "X座標(精密)");
-            YPositionPrecise = new NumberPlusCharaInfoType(nameof(YPositionPrecise), 3,
-                "Y座標(精密)");
-            Elevation = new NumberPlusCharaInfoType(nameof(Elevation), 4,
-                "高さ(ﾋﾟｸｾﾙ数)");
-            Direction = new NumberPlusCharaInfoType(nameof(Direction), 5,
-                "向き(1～9)");
-            ScreenX = new NumberPlusCharaInfoType(nameof(ScreenX), 6,
-                "画面X座標");
-            ScreenY = new NumberPlusCharaInfoType(nameof(ScreenY), 7,
-                "画面Y座標");
-            ShadowGraphic = new NumberPlusCharaInfoType(nameof(ShadowGraphic), 8,
-                "影ｸﾞﾗﾌｨｯｸ番号");
-            CurrentLocationTileTag = new NumberPlusCharaInfoType(nameof(CurrentLocationTileTag), 9,
-                "現在地点ﾀｲﾙのﾀｸﾞ番号");
-            EventId = new NumberPlusCharaInfoType(nameof(EventId), 10,
-                "イベントID");
-            IsOnScreen = new NumberPlusCharaInfoType(nameof(IsOnScreen), 11,
-                "画面内にいる？(1=YES 0=NO)");
-            ActivePage = new NumberPlusCharaInfoType(nameof(ActivePage), 12,
-                "現在の起動ﾍﾟｰｼﾞ 0=ﾅｼ 1～=起動ﾍﾟｰｼﾞ");
-            RunCondition = new NumberPlusCharaInfoType(nameof(RunCondition), 13,
-                "起動条件(0:決定ｷｰ ～ 4:Ev接触)");
-            RangeExtendX = new NumberPlusCharaInfoType(nameof(RangeExtendX), 14,
-                "接触範囲拡張Ｘ");
-            RangeExtendY = new NumberPlusCharaInfoType(nameof(RangeExtendY), 15,
-                "接触範囲拡張Ｙ");
-            AnimationPattern = new NumberPlusCharaInfoType(nameof(AnimationPattern), 16,
-                "アニメパターン[0-4]");
-            IsMoving = new NumberPlusCharaInfoType(nameof(IsMoving), 17,
-                "移動中？[1=YES 0=NO / ※主人公のみ1ﾌﾚ以上停止時のみ0]");
+            XPositionStandard = new NumberPlusCharaInfoType(
+                nameof(XPositionStandard),
+                0
+            );
+            YPositionStandard = new NumberPlusCharaInfoType(
+                nameof(YPositionStandard),
+                1
+            );
+            XPositionPrecise = new NumberPlusCharaInfoType(
+                nameof(XPositionPrecise),
+                2
+            );
+            YPositionPrecise = new NumberPlusCharaInfoType(
+                nameof(YPositionPrecise),
+                3
+            );
+            Elevation = new NumberPlusCharaInfoType(
+                nameof(Elevation),
+                4
+            );
+            Direction = new NumberPlusCharaInfoType(
+                nameof(Direction),
+                5
+            );
+            ScreenX = new NumberPlusCharaInfoType(
+                nameof(ScreenX),
+                6
+            );
+            ScreenY = new NumberPlusCharaInfoType(
+                nameof(ScreenY),
+                7
+            );
+            ShadowGraphic = new NumberPlusCharaInfoType(
+                nameof(ShadowGraphic),
+                8
+            );
+            CurrentLocationTileTag = new NumberPlusCharaInfoType(
+                nameof(CurrentLocationTileTag),
+                9
+            );
+            EventId = new NumberPlusCharaInfoType(
+                nameof(EventId),
+                10
+            );
+            IsOnScreen = new NumberPlusCharaInfoType(
+                nameof(IsOnScreen),
+                11
+            );
+            ActivePage = new NumberPlusCharaInfoType(
+                nameof(ActivePage),
+                12
+            );
+            RunCondition = new NumberPlusCharaInfoType(
+                nameof(RunCondition),
+                13
+            );
+            RangeExtendX = new NumberPlusCharaInfoType(
+                nameof(RangeExtendX),
+                14
+            );
+            RangeExtendY = new NumberPlusCharaInfoType(
+                nameof(RangeExtendY),
+                15
+            );
+            AnimationPattern = new NumberPlusCharaInfoType(
+                nameof(AnimationPattern),
+                16
+            );
+            IsMoving = new NumberPlusCharaInfoType(
+                nameof(IsMoving),
+                17
+            );
         }
 
-        private NumberPlusCharaInfoType(string id, int code,
-            string eventCommandSentence) : base(id)
+        private NumberPlusCharaInfoType(
+            string id,
+            int code
+        ) : base(id)
         {
             Code = code;
-            EventCommandSentence = eventCommandSentence;
         }
 
         /// <summary>値</summary>
         public int Code { get; }
 
-        /// <summary>イベントコマンド文字列</summary>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        internal string EventCommandSentence { get; }
-
         /// <summary>
-        ///     バイト値からインスタンスを取得する。
+        ///     コード値からインスタンスを取得する。
         /// </summary>
-        /// <param name="code">バイト値</param>
+        /// <param name="code">コード値</param>
         /// <returns>インスタンス</returns>
-        public static NumberPlusCharaInfoType FromValue(int code)
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="code"/> が <see cref="NumberPlusCharaInfoType"/> の値として不適切な場合。
+        /// </exception>
+        public static NumberPlusCharaInfoType FromCode(int code)
         {
-            return AllItems.First(x => x.Code == code);
+            try
+            {
+                return AllItems.First(x => x.Code == code);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(NumberPlusCharaInfoType), "コード値")
+                );
+            }
         }
     }
 }

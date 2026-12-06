@@ -6,21 +6,28 @@
 // see LICENSE file
 // ========================================
 
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.JsonConverter.Attributes;
 using WodiLib.Sys;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
     /// <summary>
     ///     CSV読み書きモード
     /// </summary>
-    public class CsvIOMode : TypeSafeEnum<CsvIOMode>
+    [TypeSafeEnumJsonConvert]
+    public partial class CsvIOMode : TypeSafeEnum<CsvIOMode>
     {
         /// <summary>読み込み</summary>
         public static readonly CsvIOMode Input;
 
         /// <summary>書き出し</summary>
         public static readonly CsvIOMode Output;
+
+        /// <summary>全ての要素</summary>
+        public static IEnumerable<CsvIOMode> AllItems => EnumItems.AllEnums;
 
         static CsvIOMode()
         {
@@ -41,9 +48,23 @@ namespace WodiLib.Event.EventCommand
         /// </summary>
         /// <param name="code">バイト値</param>
         /// <returns>インスタンス</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="code"/> が <see cref="CsvIOMode"/> の値として不適切な場合。
+        /// </exception>
         public static CsvIOMode FromByte(byte code)
         {
-            return AllItems.First(x => x.Code == code);
+            try
+            {
+                return AllItems.First(x => x.Code == code);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(CsvIOMode), "バイト値")
+                );
+            }
         }
     }
 }

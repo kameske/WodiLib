@@ -1,81 +1,146 @@
 // ========================================
 // Project Name : WodiLib
-// File Name    : CommonEventIntArgList.cs
+// File Name    : EventCommandExpansionStringArgList.cs
 //
 // MIT License Copyright(c) 2019 kameske
 // see LICENSE file
 // ========================================
 
+using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
+using WodiLib.SourceGenerator.Domain.Collection.Attributes;
 using WodiLib.Sys;
 using WodiLib.Sys.Collections;
 
-namespace WodiLib.Event.EventCommand
+namespace WodiLib.Event
 {
-    /// <summary>
-    /// 実数値変数リスト
-    /// </summary>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public class EventCommandExpansionStringArgList : RestrictedCapacityList<string, EventCommandExpansionStringArgList>
+    public partial record EventCommandExpansionStringArgListSettings
     {
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //      public Constant
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+        /// <summary>
+        ///     最小要素を持つコンストラクタ
+        /// </summary>
+        public EventCommandExpansionStringArgListSettings() : this(
+            EventCommandExpansionStringArgList.MinCapacity
+                .Iterate(_ => "")
+                .ToList()
+        )
+        {
+        }
+    }
+
+    [RestrictedCapacityListImplementTemplate(
+        Description = "イベントコマンド文字列引数拡張リスト",
+        ElementType = typeof(string),
+        MaxCapacity = "WodiLib.Event.EventCommand.StringArgsLengthMax",
+        MinCapacity = "WodiLib.Event.EventCommand.StringArgsLengthMin"
+    )]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public partial class EventCommandExpansionStringArgList
+    {
+        #region Constructor
+
+        #region Required
 
         /// <summary>
-        /// 最大容量
+        ///     コンストラクタ
         /// </summary>
-        public static readonly int MaxCapacity = EventCommandBase.StringArgsLengthMax;
-
-        /// <summary>
-        /// 最小容量
-        /// </summary>
-        public static readonly int MinCapacity = EventCommandBase.StringArgsLengthMin;
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //      Constructor
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <summary>
-        /// コンストラクタ
-        /// </summary>
-        internal EventCommandExpansionStringArgList()
+        /// <param name="settings">設定DTO</param>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="settings"/> が <see langword="null"/> の場合。
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="settings"/> に不適切な <see langword="null"/> 要素が含まれる場合。
+        /// </exception>
+        public EventCommandExpansionStringArgList(IEventCommandExpansionStringArgListSettings settings)
+            : this(
+                ValidateInitSettings(settings),
+                BuildSimpleList,
+                (_, v) => v
+            )
         {
         }
 
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Public Override Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 容量最大値を返す。
-        /// </summary>
-        /// <returns>容量最大値</returns>
-        public override int GetMaxCapacity() => MaxCapacity;
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 容量最小値を返す。
-        /// </summary>
-        /// <returns>容量最小値</returns>
-        public override int GetMinCapacity() => MinCapacity;
-
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-        //     Protected Override Method
-        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
-
-        /// <inheritdoc />
-        /// <summary>
-        /// 格納対象のデフォルトインスタンスを生成する。
-        /// </summary>
-        /// <param name="index">挿入インデックス</param>
-        /// <returns>デフォルトインスタンス</returns>
-        protected override string MakeDefaultItem(int index) => "";
-
-        public override bool ItemEquals(EventCommandExpansionStringArgList? other)
+        private static IEventCommandExpansionStringArgListSettings ValidateInitSettings(
+            IEventCommandExpansionStringArgListSettings settings
+        )
         {
-            throw new System.NotImplementedException();
+            ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
+            ThrowHelper.ValidateArgumentPropertyNotNull(
+                settings.Settings is null,
+                nameof(settings),
+                nameof(settings.Settings)
+            );
+            ThrowHelper.ValidateArgumentPropertyItemsHasNotNull(
+                settings.Settings.HasNullItem(),
+                nameof(settings),
+                nameof(settings.Settings)
+            );
+
+            return settings;
         }
+
+        private static SimpleList<string> BuildSimpleList(
+            IEnumerable<string> settings
+        )
+        {
+            return new SimpleList<string>(
+                valueBuilder: new SimpleListValueBuilder<string>(_ => ""),
+                initValues: settings
+            );
+        }
+
+        /*
+         * SourceGenerator が作成する RequiredConstructor で使用されるメソッド。
+         * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
+         */
+        private protected IWodiLibListValidator<IEventCommandExpansionStringArgListSettings, string>
+            BuildValidator(
+                IEventCommandExpansionStringArgListSettings _
+            )
+        {
+            return new RestrictedCapacityListValidator<IEventCommandExpansionStringArgListSettings, string>(
+                countGetter: () => Count,
+                minCapacityGetter: GetMinCapacity,
+                maxCapacityGetter: GetMaxCapacity
+            );
+        }
+
+        #endregion
+
+        #region Convenience
+
+        /// <summary>
+        ///     コンストラクタ
+        /// </summary>
+        public EventCommandExpansionStringArgList() : this(new EventCommandExpansionStringArgListSettings())
+        {
+        }
+
+        #endregion
+
+        #endregion
+
+        // _/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/_/
+
+        #region Methods
+
+        #region public
+
+        /// <inheritdoc/>
+        public bool ItemEquals(IEventCommandExpansionStringArgListSettings? other)
+        {
+            if (ReferenceEquals(null, other)) return false;
+            if (ReferenceEquals(this, other)) return true;
+
+            return Settings.SequenceEqual(
+                other.Settings
+            );
+        }
+
+        #endregion
+
+        #endregion
     }
 }

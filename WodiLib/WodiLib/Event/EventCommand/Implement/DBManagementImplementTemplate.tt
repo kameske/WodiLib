@@ -1,0 +1,83 @@
+<#
+    /*
+// ========================================
+// Project Name : WodiLib
+// File Name    : DBManagementImplementTemplate.tt
+//
+// MIT License Copyright(c) 2019 kameske
+// see LICENSE file
+// ========================================
+イベントコマンド実装クラスのうち、DBManagementXXX クラスについて、
+共通プロパティ・メソッドを実装するためのテンプレート。
+*/
+#>
+<#@ template language="C#" #>
+
+<#
+            var classes = new[]
+            {
+                "CsvIO",
+                "DBManagementClearData",
+                "DBManagementClearField",
+                "DBManagementGetDataId",
+                "DBManagementGetDataLength",
+                "DBManagementGetDataName",
+                "DBManagementGetFieldId",
+                "DBManagementGetFieldLength",
+                "DBManagementGetFieldName",
+                "DBManagementGetTypeId",
+                "DBManagementGetTypeName",
+                "DBManagementInputNumber",
+                "DBManagementInputString",
+                "DBManagementOutput",
+            };
+#>
+using System.Diagnostics.Contracts;
+using WodiLib.SourceGenerator.Domain.Model.Attributes;
+
+namespace WodiLib.Event
+{
+<#
+            foreach (var className in classes)
+            {
+#>
+    public partial class <#= className #>
+    {
+        internal DBManagementInternal DBManagementImpl { get; }
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte NumberVariableCountMin => impl.NumberVariableCount;
+
+        /// <inheritdoc/>
+        [ImmutableProperty]
+        [Pure]
+        public byte StringVariableCountMin => impl.StringVariableCount;
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        [Pure]
+        public int GetSafetyNumberVariable(int index)
+            => DBManagementImpl.GetSafetyNumberVariable(index);
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        [Pure]
+        public string GetSafetyStringVariable(int index)
+            => DBManagementImpl.GetSafetyStringVariable(index);
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void SetSafetyNumberVariable(int index, int value)
+            => DBManagementImpl.SetSafetyNumberVariable(index, value);
+
+        /// <inheritdoc/>
+        [ImmutableMethod]
+        public void SetSafetyStringVariable(int index, string value)
+            => DBManagementImpl.SetSafetyStringVariable(index, value);
+    }
+<#
+            }
+#>
+}
