@@ -189,7 +189,7 @@ namespace WodiLib.Test.SourceGenerator
         [Test]
         public static void SetNowStringValue_Success()
         {
-            var instance = new StubRestrictedCapacity2DList(CreateSettingsDto(4, 3));
+            var instance = new StubRestrictedCapacity2DList(CreateSettingsDto());
             impureActionTestHelper.ImpureActionSuccess(
                 instance,
                 target => target.SetNowStringValue(),

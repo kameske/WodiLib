@@ -53,7 +53,7 @@ namespace WodiLib.Database
         [ImmutableProperty]
         public DataName DataName
         {
-            get => dataName;
+            [Pure] get => dataName;
             set
             {
                 ThrowHelper.ValidatePropertyNotNull(value is null, nameof(DataName));
@@ -92,7 +92,7 @@ namespace WodiLib.Database
         /// </exception>
         public DatabaseNamedDataRow(IDatabaseNamedDataRowSettings settings) : this(
             ValidateInitSettings(settings),
-            BuildSimpleList(settings.Settings),
+            BuildSimpleList,
             BuildItemFromSettings
         )
         {
@@ -145,12 +145,11 @@ namespace WodiLib.Database
          * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
          */
         private IWodiLibListValidator<IDatabaseNamedDataRowSettings, DatabaseFieldValue> BuildValidator(
-            IDatabaseNamedDataRowSettings _,
-            SimpleList<DatabaseFieldValue> itemsImpl
+            IDatabaseNamedDataRowSettings _
         )
         {
             return new RestrictedCapacityListValidator<IDatabaseNamedDataRowSettings, DatabaseFieldValue>(
-                countGetter: () => itemsImpl.Count,
+                countGetter: () => Count,
                 minCapacityGetter: GetMinCapacity,
                 maxCapacityGetter: GetMaxCapacity
             );

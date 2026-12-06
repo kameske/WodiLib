@@ -22,10 +22,10 @@ namespace WodiLib.Test.Database.Enum
         [Test]
         public static void ConstValueTest_Id()
         {
-            Assert.AreEqual(DatabaseReferType.Changeable.Id, "Changeable");
-            Assert.AreEqual(DatabaseReferType.User.Id, "User");
-            Assert.AreEqual(DatabaseReferType.System.Id, "System");
-            Assert.AreEqual(DatabaseReferType.CommonEvent.Id, "CommonEvent");
+            Assert.AreEqual("Changeable", DatabaseReferType.Changeable.Id);
+            Assert.AreEqual("User", DatabaseReferType.User.Id);
+            Assert.AreEqual("System", DatabaseReferType.System.Id);
+            Assert.AreEqual("CommonEvent", DatabaseReferType.CommonEvent.Id);
         }
 
         /// <summary>
@@ -34,10 +34,10 @@ namespace WodiLib.Test.Database.Enum
         [Test]
         public static void ConstValueTest_Code()
         {
-            Assert.AreEqual(DatabaseReferType.Changeable.Code, 2);
-            Assert.AreEqual(DatabaseReferType.User.Code, 1);
-            Assert.AreEqual(DatabaseReferType.System.Code, 0);
-            Assert.AreEqual(DatabaseReferType.CommonEvent.Code, 3);
+            Assert.AreEqual(2, DatabaseReferType.Changeable.Code);
+            Assert.AreEqual(1, DatabaseReferType.User.Code);
+            Assert.AreEqual(0, DatabaseReferType.System.Code);
+            Assert.AreEqual(3, DatabaseReferType.CommonEvent.Code);
         }
 
         #endregion
@@ -46,7 +46,7 @@ namespace WodiLib.Test.Database.Enum
 
         #region FromCode
 
-        private static readonly object[][] FromCodeTest_Success_TestCaseSource = new[]
+        private static readonly object[][] FromCodeTest_Success_TestCaseSource =
         {
             new object[] { 0, DatabaseReferType.System },
             new object[] { 1, DatabaseReferType.User },
@@ -74,7 +74,7 @@ namespace WodiLib.Test.Database.Enum
         {
             staticFunctionTestHelper.StaticFuncFailure(
                 execFunc: () => DatabaseReferType.FromCode(4),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentOutOfRangeException))
             );
         }
 

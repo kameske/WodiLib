@@ -53,7 +53,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
             };
 
             staticFunctionTestHelper.StaticFuncSuccess(
-                execFunc: () => DatabaseFieldValuesBinarySerializer.Serialize(src),
+                execFunc: () => src.Serialize(),
                 resultValueVerifier: ValueVerifier.AreItemSequenceEquals(expected)
             );
         }

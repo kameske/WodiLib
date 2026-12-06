@@ -10,7 +10,7 @@ namespace WodiLib.Test.IO
     [TestFixture]
     public class CommonEventDataFileIOTest
     {
-        private static Logger logger;
+        private static Logger logger = null!;
 
         [SetUp]
         public static void Setup()
@@ -39,7 +39,8 @@ namespace WodiLib.Test.IO
 
             var reader =
                 new CommonEventDatFileReader(
-                    $@"{CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{inputFileName}");
+                    $@"{CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{inputFileName}"
+                );
             var isSuccessRead = false;
             CommonEventData commonEventData = null;
             try
@@ -55,7 +56,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessRead);
 
             var writer = new CommonEventDatFileWriter(
-                $@"{CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"{CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
             var isSuccessWrite = false;
             try
             {
@@ -70,7 +72,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessWrite);
 
             Console.WriteLine(
-                $@"Written FilePath : {CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"Written FilePath : {CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
         }
 
         [OneTimeTearDown]

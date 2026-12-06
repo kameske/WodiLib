@@ -6,9 +6,9 @@
 // see LICENSE file
 // ========================================
 
-using System;
 using System.Linq;
 using System.Text;
+using WodiLib.SourceGenerator.Core.Constants;
 using WodiLib.SourceGenerator.Core.Extensions;
 
 namespace WodiLib.SourceGenerator.Core
@@ -36,7 +36,7 @@ namespace WodiLib.SourceGenerator.Core
 
         /// <inheritdoc/>
         public void AppendLine(string message)
-            => Append($"/* [{GetHashCode()}] */ {message}{Environment.NewLine}");
+            => Append($"/* [{GetHashCode()}] */ {message}{StringConstants.NewLine}");
 
         /// <inheritdoc/>
         public void AppendLine(params string[] messages)

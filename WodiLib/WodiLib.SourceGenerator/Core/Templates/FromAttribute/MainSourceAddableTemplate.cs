@@ -11,8 +11,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
+using WodiLib.SourceGenerator.Core.Constants;
+using WodiLib.SourceGenerator.Core.Dtos;
 using WodiLib.SourceGenerator.Core.Extensions;
 using WodiLib.SourceGenerator.Core.SourceAddables.PostInitialize;
 using WodiLib.SourceGenerator.Core.SourceBuilder;
@@ -25,26 +25,26 @@ namespace WodiLib.SourceGenerator.Core.Templates.FromAttribute
 
         public abstract InitializeAttributeSourceAddable TargetAttribute { get; }
 
+        public virtual IReadOnlyList<AttributePropertySpec> AttributePropertySpecs { get; }
+            = Array.Empty<AttributePropertySpec>();
+
+        public virtual IReadOnlyList<PreComputedFlag> PreComputedFlags { get; }
+            = Array.Empty<PreComputedFlag>();
+
         private int cnt = 0;
 
         public void EmitGeneratedSource(
             SourceProductionContext context,
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol typeSymbol,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
             try
             {
-                // typeSymbol: 対象属性が付与されたクラスのコンテキスト
-                var selfAttributeData = typeSymbol.GetAttributes()
-                    .First(attr => attr.AttributeClass?.IsSameOrExtended(TargetAttribute.TypeFullName) ?? false);
-
-                var hintName = HintName(semanticModel, typeDecl, typeSymbol, selfAttributeData, logger);
+                var hintName = HintName(typeInfo, logger);
                 try
                 {
-                    var codeBlock = GenerateSourceCode(semanticModel, typeDecl, typeSymbol, selfAttributeData, logger);
+                    var codeBlock = GenerateSourceCode(typeInfo, logger);
                     if (hintName == "") hintName = $"ERROR_{GetHashCode()}_{cnt++}_EmptyHintName";
                     if (codeBlock == "") codeBlock = "empty codeBlock";
                     context.AddSource(hintName, codeBlock);
@@ -63,66 +63,52 @@ namespace WodiLib.SourceGenerator.Core.Templates.FromAttribute
         }
 
         private protected virtual string HintName(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol typeSymbol,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
-            => typeSymbol.FullName().ReplaceAngleBracketsToUnderscore();
+            => typeInfo.FullName.ReplaceAngleBracketsToUnderscore();
 
         #region SourceCode
 
         private protected string GenerateSourceCode(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol typeSymbol,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
             try
             {
                 return SourceTextFormatter.Format(
-                    GenerateTImportUsingSource(semanticModel, typeDecl, typeSymbol, selfAttributeData, logger),
-                    $"namespace {typeSymbol.Namespace()}",
+                    GenerateTImportUsingSource(typeInfo, logger),
+                    $"namespace {typeInfo.Namespace}",
                     $"{{",
                     SourceTextFormatter.Format(
                         SourceConstants.IndentSpace,
-                        GenerateBodyWithPartialOuter(semanticModel, typeDecl, typeSymbol, selfAttributeData, logger)
+                        GenerateBodyWithPartialOuter(typeInfo, logger)
                     ),
                     $"}}"
                 );
             }
             catch (Exception ex)
             {
-                return string.Join(Environment.NewLine, ex.Message, ex.StackTrace);
+                return string.Join(StringConstants.NewLine, ex.Message, ex.StackTrace);
             }
         }
-
 
         /// <summary>
         ///     外部クラスの定義で包んだ対象クラス本体のソースコードを生成する。
         /// </summary>
         /// <returns>ソース文字列</returns>
         private SourceFormatTargetBlock GenerateBodyWithPartialOuter(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol typeSymbol,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
             var nextIndentSpaces = "";
 
-            if (typeDecl.Parent is NamespaceDeclarationSyntax)
+            if (typeInfo.OuterTypes.IsDefaultOrEmpty)
             {
-                // Outer Class なし
                 return GenerateTypeDefinitionSource(
-                    semanticModel,
-                    typeDecl,
-                    typeSymbol,
-                    selfAttributeData,
+                    typeInfo,
                     nextIndentSpaces,
                     logger
                 );
@@ -132,37 +118,26 @@ namespace WodiLib.SourceGenerator.Core.Templates.FromAttribute
             var forwardLines = new List<List<string>>();
             var backLines = new List<List<string>>();
 
-            var current = typeDecl.Parent;
-            while (current is BaseTypeDeclarationSyntax baseTypeDeclarationSyntax)
+            foreach (var outerType in typeInfo.OuterTypes)
             {
                 forwardLines.ForEach(line => line.Insert(0, SourceConstants.IndentSpace));
                 backLines.ForEach(line => line.Insert(0, SourceConstants.IndentSpace));
                 nextIndentSpaces += SourceConstants.IndentSpace;
 
-                // Outer Class の定義部分作成
-                var outerTypeDefinitionPart = GeneratePartialOuterTypeDefinitionPart(
-                    semanticModel,
-                    baseTypeDeclarationSyntax
-                );
+                var outerTypeDefinitionPart = GeneratePartialOuterTypeDefinitionPart(outerType);
 
                 forwardLines.Insert(0, new List<string> { $"{outerTypeDefinitionPart} {{" });
                 backLines.Insert(0, new List<string> { $"}}" });
-
-                current = current.Parent;
             }
 
-            var myTypeDefinitionSource =
-                GenerateTypeDefinitionSource(
-                    semanticModel,
-                    typeDecl,
-                    typeSymbol,
-                    selfAttributeData,
-                    nextIndentSpaces,
-                    logger
-                );
+            var myTypeDefinitionSource = GenerateTypeDefinitionSource(
+                typeInfo,
+                nextIndentSpaces,
+                logger
+            );
 
-            var forwardCode = string.Join(Environment.NewLine, forwardLines.Select(line => string.Join("", line)));
-            var backCode = string.Join(Environment.NewLine, backLines.Select(line => string.Join("", line)));
+            var forwardCode = string.Join(StringConstants.NewLine, forwardLines.Select(line => string.Join("", line)));
+            var backCode = string.Join(StringConstants.NewLine, backLines.Select(line => string.Join("", line)));
 
             return new SourceFormatTargetBlock(
                 new SourceFormatTargetBlock(forwardCode).Concat(myTypeDefinitionSource)
@@ -175,43 +150,32 @@ namespace WodiLib.SourceGenerator.Core.Templates.FromAttribute
         /// </summary>
         /// <returns>クラス定義開部</returns>
         private static string GeneratePartialOuterTypeDefinitionPart(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax targetTypeDecl
+            ExtractedOuterTypeInfo outerType
         )
         {
-            var targetSymbol = semanticModel.GetDeclaredSymbol(targetTypeDecl);
-            if (targetSymbol is null)
-            {
-                throw new InvalidOperationException("targetSymbol is null.");
-            }
-
             var resultBuilder = new StringBuilder();
 
-            var accessibility = AccessibilityConverter.ConvertSourceText(targetSymbol.DeclaredAccessibility);
-            resultBuilder.Append(accessibility);
+            resultBuilder.Append(outerType.AccessibilityText);
 
-            if (
-                targetSymbol.IsAbstract
-                && targetSymbol.TypeKind != TypeKind.Interface // interface の場合 IsAbstract が true になる
-            )
+            if (outerType.IsAbstract)
             {
                 resultBuilder.Append(" abstract");
             }
 
             resultBuilder.Append(" partial ");
 
-            var objTypeText = targetSymbol.TypeKind switch
+            var objTypeText = outerType.TypeKind switch
             {
-                TypeKind.Class => targetSymbol.IsRecord
+                TypeKindValue.Class => outerType.IsRecord
                     ? "record "
                     : "class ",
-                TypeKind.Struct => "struct ",
-                TypeKind.Interface => "interface ",
-                _ => throw new InvalidOperationException($"Unknown TypeKind. typeKind: ({targetSymbol.TypeKind})"),
+                TypeKindValue.Struct => "struct ",
+                TypeKindValue.Interface => "interface ",
+                _ => throw new InvalidOperationException($"Unknown TypeKind. typeKind: ({outerType.TypeKind})"),
             };
             resultBuilder.Append(objTypeText);
 
-            resultBuilder.Append(targetSymbol.Name);
+            resultBuilder.Append(outerType.Name);
 
             return resultBuilder.ToString();
         }
@@ -219,57 +183,39 @@ namespace WodiLib.SourceGenerator.Core.Templates.FromAttribute
         /// <summary>
         ///     タイプ定義宣言部のソースコード出力
         /// </summary>
-        /// <param name="semanticModel">シンボル取得用</param>
-        /// <param name="typeDecl">対象クラス</param>
-        /// <param name="source">対象クラス</param>
-        /// <param name="selfAttributeData">起動条件となった属性</param>
+        /// <param name="typeInfo">型情報</param>
         /// <param name="indentSpaces">インデント用スペース文字列</param>
         /// <param name="logger">ロガー</param>
         /// <returns>ソースコード文字列情報</returns>
         private SourceFormatTargetBlock GenerateTypeDefinitionSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             string indentSpaces,
             ILogger logger
         )
             => SourceTextFormatter.Format(
                 indentSpaces,
-                GenerateTypeDefinitionSource(semanticModel, typeDecl, source, selfAttributeData, logger)
+                GenerateTypeDefinitionSource(typeInfo, logger)
             );
 
         /// <summary>
         ///     using 部分のソースコード出力
         /// </summary>
-        /// <param name="semanticModel">シンボル取得用</param>
-        /// <param name="typeDecl">対象クラス</param>
-        /// <param name="source">対象クラス</param>
-        /// <param name="selfAttributeData">起動条件となった属性</param>
+        /// <param name="typeInfo">型情報</param>
         /// <param name="logger">ロガー</param>
         /// <returns>ソースコード文字列情報</returns>
         private protected virtual SourceFormatTargetBlock GenerateTImportUsingSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         ) => SourceFormatTargetBlock.Empty;
 
         /// <summary>
         ///     タイプ定義宣言部のソースコード出力
         /// </summary>
-        /// <param name="semanticModel">シンボル取得用</param>
-        /// <param name="typeDecl">対象クラス</param>
-        /// <param name="source">対象クラス</param>
-        /// <param name="selfAttributeData">起動条件となった属性</param>
+        /// <param name="typeInfo">型情報</param>
         /// <param name="logger">ロガー</param>
         /// <returns>ソースコード文字列情報</returns>
         private protected abstract SourceFormatTargetBlock GenerateTypeDefinitionSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         );
 

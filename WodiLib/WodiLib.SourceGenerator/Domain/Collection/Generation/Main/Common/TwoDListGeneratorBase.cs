@@ -7,10 +7,12 @@
 // ========================================
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using WodiLib.SourceGenerator.Core;
+using WodiLib.SourceGenerator.Core.Dtos;
 using WodiLib.SourceGenerator.Core.Extensions;
 using WodiLib.SourceGenerator.Core.SourceAddables.PostInitialize;
 using WodiLib.SourceGenerator.Core.SourceBuilder;
@@ -28,11 +30,126 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                 ? RestrictedCapacity2DListImplementTemplateAttribute.Instance
                 : FixedLength2DListImplementTemplateAttribute.Instance;
 
+        /// <inheritdoc/>
+        public override IReadOnlyList<AttributePropertySpec> AttributePropertySpecs { get; }
+            = new[]
+            {
+                AttributePropertySpec.Recursive<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.Description.Name
+                ),
+                AttributePropertySpec.Recursive<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.ClassRemarks.Name
+                ),
+                AttributePropertySpec.Recursive<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.DtoRemarks.Name
+                ),
+                AttributePropertySpec.Recursive<object>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.MaxRowCapacity.Name
+                ),
+                AttributePropertySpec.Recursive<object>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.MinRowCapacity.Name
+                ),
+                AttributePropertySpec.Recursive<object>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.MaxColumnCapacity.Name
+                ),
+                AttributePropertySpec.Recursive<object>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.MinColumnCapacity.Name
+                ),
+                AttributePropertySpec.RecursiveTypeSymbol(
+                    RestrictedCapacity2DListImplementTemplateAttribute.RowElementType.Name
+                ),
+                AttributePropertySpec.RecursiveTypeSymbol(
+                    RestrictedCapacity2DListImplementTemplateAttribute.FixedRowElementType.Name
+                ),
+                AttributePropertySpec.RecursiveTypeSymbol(
+                    RestrictedCapacity2DListImplementTemplateAttribute.ReadOnlyRowElementType.Name
+                ),
+                AttributePropertySpec.RecursiveTypeSymbol(
+                    RestrictedCapacity2DListImplementTemplateAttribute.CellElementType.Name
+                ),
+                AttributePropertySpec.RecursiveTypeSymbol(
+                    RestrictedCapacity2DListImplementTemplateAttribute.ReadOnlyCellElementType.Name
+                ),
+                AttributePropertySpec.RecursiveTypeSymbol(
+                    RestrictedCapacity2DListImplementTemplateAttribute.RowSettingsType.Name
+                ),
+                AttributePropertySpec.RecursiveTypeSymbol(
+                    RestrictedCapacity2DListImplementTemplateAttribute.CellSettingsType.Name
+                ),
+                AttributePropertySpec.RecursiveTypeSymbol(
+                    RestrictedCapacity2DListImplementTemplateAttribute.BaseModelClass.Name
+                ),
+                AttributePropertySpec.Recursive<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.RowPhysicalName.Name
+                ),
+                AttributePropertySpec.Recursive<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.RowLogicalName.Name
+                ),
+                AttributePropertySpec.Recursive<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.ColumnPhysicalName.Name
+                ),
+                AttributePropertySpec.Recursive<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.ColumnLogicalName.Name
+                ),
+                AttributePropertySpec.Recursive<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.CellPhysicalName.Name
+                ),
+                AttributePropertySpec.Recursive<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.CellLogicalName.Name
+                ),
+                AttributePropertySpec.Recursive<bool>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.UseConstructorExpansion.Name
+                ),
+            };
+
+        /// <inheritdoc/>
+        public override IReadOnlyList<PreComputedFlag> PreComputedFlags { get; }
+            = new[]
+            {
+                // BaseSettingsParameterTypes
+                new PreComputedFlag(
+                    PreComputedKeys.BaseSettingsParameterTypes,
+                    (typeSymbol, _) =>
+                    {
+                        if (typeSymbol.BaseType is null) return null;
+                        if (typeSymbol.BaseType.FullName().StartsWith("WodiLib.Sys.BaseModel")) return null;
+
+                        return typeSymbol.BaseType.TypeParameters.Select(t =>
+                                {
+                                    var keyword = t.Variance switch
+                                    {
+                                        VarianceKind.None => "",
+                                        VarianceKind.In => "in ",
+                                        VarianceKind.Out => "out ",
+                                        _ => "",
+                                    };
+                                    return $"{keyword}{t.Name}";
+                                }
+                            )
+                            .ToArray();
+                    }
+                ),
+                // SettingsInterface の ItemEquals メソッド本体
+                new PreComputedFlag(
+                    PreComputedKeys.SettingsInterfaceItemEqualsBody,
+                    (typeSymbol, _) =>
+                    {
+                        var className = typeSymbol.ClassName();
+                        var dtoNameBase = $"{className.Split('<')[0]}Settings";
+                        var settingsInterfaceName = $"I{dtoNameBase}";
+
+                        return GetSettingsInterfaceItemEqualsMethodBody(typeSymbol, settingsInterfaceName);
+                    }
+                ),
+                // ListMemberData の配列
+                new PreComputedFlag(
+                    PreComputedKeys.ListMemberDataList,
+                    (typeSymbol, _) => ListGeneratorBase.CollectListMemberDataStatic(typeSymbol)
+                ),
+            };
+
         private protected override SourceFormatTargetBlock GenerateTImportUsingSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
@@ -51,24 +168,14 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
         }
 
         private protected override SourceFormatTargetBlock GenerateTypeDefinitionSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
             try
             {
-                var modelInfo = BuildClassInformation(
-                    source,
-                    selfAttributeData
-                );
-                modelInfo.Members.Initialize(
-                    source,
-                    modelInfo.RestrictedCapacityListInfo.RestrictedCapacityListClassNameWithoutInOutKeyword,
-                    modelInfo.SettingsInterfaceInfo.SettingsInterfaceNameWithoutIOKeyword
-                );
+                var modelInfo = BuildClassInformation(typeInfo);
+                InitializeMembers(typeInfo, modelInfo);
 
                 return SourceTextFormatter.Format(
                     "",
@@ -98,124 +205,138 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
             }
         }
 
+        private static void InitializeMembers(ExtractedTypeInfo typeInfo, ModelInformation modelInfo)
+        {
+            var memberDataArray =
+                typeInfo.GetAttr<ListMemberData[]>(PreComputedKeys.ListMemberDataList);
+            if (memberDataArray is null) return;
+
+            modelInfo.Members.InitializeFromData(
+                memberDataArray,
+                modelInfo.RestrictedCapacityListInfo.RestrictedCapacityListClassNameWithoutInOutKeyword,
+                modelInfo.SettingsInterfaceInfo.SettingsInterfaceNameWithoutIOKeyword
+            );
+        }
+
         private ModelInformation BuildClassInformation(
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData
+            ExtractedTypeInfo typeInfo
         )
         {
-            var restrictedCapacityListClassName = source.ClassName();
-            var accessibility = AccessibilityConverter.ConvertSourceText(source.DeclaredAccessibility);
-            var isAbstract = source.IsAbstract;
+            var restrictedCapacityListClassName = typeInfo.ClassName;
+            var accessibility = typeInfo.AccessibilityText;
+            var isAbstract = typeInfo.IsAbstract;
 
-            var description = selfAttributeData.GetPropertyDataRecursive<string?>(
+            var description = typeInfo.GetAttr<string>(
                                   RestrictedCapacity2DListImplementTemplateAttribute.Description.Name
                               )
                               ?? "";
 
-            var maxRowCapacity = selfAttributeData
-                .GetPropertyDataRecursive<object>(
+            var classRemarks = typeInfo.GetAttr<string>(
+                                   RestrictedCapacity2DListImplementTemplateAttribute.ClassRemarks.Name
+                               )
+                               ?? "";
+
+            var dtoRemarks = typeInfo.GetAttr<string>(
+                                 RestrictedCapacity2DListImplementTemplateAttribute.DtoRemarks.Name
+                             )
+                             ?? "";
+
+            var maxRowCapacity = typeInfo
+                .GetAttr<object>(
                     RestrictedCapacity2DListImplementTemplateAttribute.MaxRowCapacity.Name
                 )
                 ?.ToString()!;
-            var minRowCapacity = selfAttributeData
-                .GetPropertyDataRecursive<object>(
+            var minRowCapacity = typeInfo
+                .GetAttr<object>(
                     RestrictedCapacity2DListImplementTemplateAttribute.MinRowCapacity.Name
                 )
                 ?.ToString()!;
-            var maxColumnCapacity = selfAttributeData
-                .GetPropertyDataRecursive<object>(
+            var maxColumnCapacity = typeInfo
+                .GetAttr<object>(
                     RestrictedCapacity2DListImplementTemplateAttribute.MaxColumnCapacity.Name
                 )
                 ?.ToString()!;
-            var minColumnCapacity = selfAttributeData
-                .GetPropertyDataRecursive<object>(
+            var minColumnCapacity = typeInfo
+                .GetAttr<object>(
                     RestrictedCapacity2DListImplementTemplateAttribute.MinColumnCapacity.Name
                 )
                 ?.ToString()!;
 
-            var rowType = selfAttributeData
-                .GetPropertyDataRecursive<INamedTypeSymbol?>(
+            var rowType = typeInfo
+                .GetAttr<string>(
                     RestrictedCapacity2DListImplementTemplateAttribute.RowElementType.Name
-                )
-                ?.FullName()!;
+                )!;
             var fixedLengthRowType =
-                selfAttributeData.GetPropertyDataRecursive<INamedTypeSymbol?>(
-                        RestrictedCapacity2DListImplementTemplateAttribute.FixedRowElementType.Name
-                    )
-                    ?.FullName()
+                typeInfo.GetAttr<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.FixedRowElementType.Name
+                )
                 ?? rowType;
             var readOnlyRowType =
-                selfAttributeData.GetPropertyDataRecursive<INamedTypeSymbol?>(
-                        RestrictedCapacity2DListImplementTemplateAttribute.ReadOnlyRowElementType.Name
-                    )
-                    ?.FullName()
+                typeInfo.GetAttr<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.ReadOnlyRowElementType.Name
+                )
                 ?? rowType;
             var rowSettingsType =
-                selfAttributeData.GetPropertyDataRecursive<INamedTypeSymbol?>(
-                        RestrictedCapacity2DListImplementTemplateAttribute.RowSettingsType.Name
-                    )
-                    ?.FullName()
-                ?? rowType;
-            var elementType = selfAttributeData
-                .GetPropertyDataRecursive<INamedTypeSymbol?>(
-                    RestrictedCapacity2DListImplementTemplateAttribute.CellElementType.Name
+                typeInfo.GetAttr<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.RowSettingsType.Name
                 )
-                ?.FullName()!;
+                ?? rowType;
+            var elementType = typeInfo
+                .GetAttr<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.CellElementType.Name
+                )!;
             var readOnlyElementType =
-                selfAttributeData.GetPropertyDataRecursive<INamedTypeSymbol?>(
-                        RestrictedCapacity2DListImplementTemplateAttribute.ReadOnlyCellElementType.Name
-                    )
-                    ?.FullName()
+                typeInfo.GetAttr<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.ReadOnlyCellElementType.Name
+                )
                 ?? elementType;
             var elementSettingsType =
-                selfAttributeData.GetPropertyDataRecursive<INamedTypeSymbol?>(
-                        RestrictedCapacity2DListImplementTemplateAttribute.CellSettingsType.Name
-                    )
-                    ?.FullName()
+                typeInfo.GetAttr<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.CellSettingsType.Name
+                )
                 ?? elementType;
 
             var rowPhysicalName =
-                selfAttributeData
-                    .GetPropertyDataRecursive<string?>(
+                typeInfo
+                    .GetAttr<string>(
                         RestrictedCapacity2DListImplementTemplateAttribute.RowPhysicalName.Name
                     )
                 ?? "Row";
-            var rowLogicalName = selfAttributeData
-                                     .GetPropertyDataRecursive<string?>(
+            var rowLogicalName = typeInfo
+                                     .GetAttr<string>(
                                          RestrictedCapacity2DListImplementTemplateAttribute.RowLogicalName.Name
                                      )
                                  ?? "行";
             var columnPhysicalName =
-                selfAttributeData.GetPropertyDataRecursive<string?>(
+                typeInfo.GetAttr<string>(
                     RestrictedCapacity2DListImplementTemplateAttribute.ColumnPhysicalName.Name
                 )
                 ?? "Column";
             var columnLogicalName =
-                selfAttributeData.GetPropertyDataRecursive<string?>(
+                typeInfo.GetAttr<string>(
                     RestrictedCapacity2DListImplementTemplateAttribute.ColumnLogicalName.Name
                 )
                 ?? "列";
             var cellPhysicalName =
-                selfAttributeData
-                    .GetPropertyDataRecursive<string?>(
+                typeInfo
+                    .GetAttr<string>(
                         RestrictedCapacity2DListImplementTemplateAttribute.CellPhysicalName.Name
                     )
                 ?? "Cell";
             var cellLogicalName =
-                selfAttributeData
-                    .GetPropertyDataRecursive<string?>(
+                typeInfo
+                    .GetAttr<string>(
                         RestrictedCapacity2DListImplementTemplateAttribute.CellLogicalName.Name
                     )
                 ?? "セル";
 
-            var baseModelClass = selfAttributeData
-                .GetPropertyDataRecursive<INamedTypeSymbol?>(
+            var baseModelClass = typeInfo
+                .GetAttr<string>(
                     RestrictedCapacity2DListImplementTemplateAttribute.BaseModelClass.Name
-                )
-                ?.FullName();
+                );
 
-            var useConstructorExpansion = selfAttributeData
-                .GetPropertyDataRecursive<bool>(
+            var useConstructorExpansion = typeInfo
+                .GetAttr<bool>(
                     RestrictedCapacity2DListImplementTemplateAttribute.UseConstructorExpansion.Name
                 );
 
@@ -240,24 +361,8 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
 
             var settingsDtoName = dtoNameBase;
 
-            var baseSettingsParameterTypes = source.BaseType is not null
-                                             && source.BaseType.FullName()
-                                                 .StartsWith("WodiLib.Sys.BaseModel")
-                ? null
-                : source.BaseType!.TypeParameters.Select(t =>
-                        {
-                            var keyword = t.Variance switch
-                            {
-                                VarianceKind.None => "",
-                                VarianceKind.In => "in ",
-                                VarianceKind.Out => "out ",
-                                _ => "",
-                            };
-
-                            return $"{keyword}{t.Name}";
-                        }
-                    )
-                    .ToArray();
+            var baseSettingsParameterTypes =
+                typeInfo.GetAttr<string[]>(PreComputedKeys.BaseSettingsParameterTypes);
 
             var joinedBaseSettingsParameterTypes =
                 baseSettingsParameterTypes is not null
@@ -283,7 +388,11 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
             // 設定DTOに同じ内容で実装する。
             // ターゲットとなるItemEqualsメソッドが未実装の場合、NotImplementedException を投げるようにする
             var settingsInterfaceCompareCode =
-                GetSettingsInterfaceItemEqualsMethodBody(source, settingsInterfaceName);
+                typeInfo.GetAttr<string>(PreComputedKeys.SettingsInterfaceItemEqualsBody)
+                ?? @$"public bool ItemEquals({settingsInterfaceName}? other)
+        {{
+            throw new System.NotImplementedException();
+        }}";
 
             return new ModelInformation(
                 !IsRestrictedCapacityList,
@@ -295,6 +404,8 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                 readOnlyElementType,
                 elementSettingsType,
                 description,
+                classRemarks,
+                dtoRemarks,
                 accessibility,
                 isExtendClass,
                 isAbstract,
@@ -370,6 +481,17 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
         }}";
         }
 
+        #region PreComputedKeys
+
+        private static class PreComputedKeys
+        {
+            public const string BaseSettingsParameterTypes = "TwoDList_BaseSettingsParameterTypes";
+            public const string SettingsInterfaceItemEqualsBody = "TwoDList_SettingsInterfaceItemEqualsBody";
+            public const string ListMemberDataList = "TwoDList_ListMemberDataList";
+        }
+
+        #endregion
+
         private record ModelInformation(
             bool IsFixed,
             string RowType,
@@ -380,6 +502,8 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
             string ReadOnlyElementType,
             string ElementSettingsType,
             string Description,
+            string ClassRemarks,
+            string DtoRemarks,
             string Accessibility,
             bool IsExtendClass,
             bool IsAbstract,

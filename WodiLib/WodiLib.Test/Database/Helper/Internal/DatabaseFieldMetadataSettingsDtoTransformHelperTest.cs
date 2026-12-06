@@ -44,8 +44,7 @@ namespace WodiLib.Test.Database.Helper
 
             staticFunctionTestHelper.StaticFuncSuccess(
                 execFunc: ()
-                    => DatabaseFieldMetadataSettingsDtoTransformHelper.TransformMetadataSettings(
-                        definitionSettings,
+                    => definitionSettings.TransformMetadataSettings(
                         DatabaseFieldType.Int
                     ),
                 resultValueVerifier: ValueVerifier<IDatabaseFieldDefinitionSettings>.AreItemEquals(expected)
@@ -72,10 +71,9 @@ namespace WodiLib.Test.Database.Helper
 
             staticFunctionTestHelper.StaticFuncFailure(
                 execFunc: ()
-                    => DatabaseFieldMetadataSettingsDtoTransformHelper.TransformMetadataSettings(
-                        nullArgName == "definitionSettings"
-                            ? null!
-                            : definitionSettings,
+                    => (nullArgName == "definitionSettings"
+                        ? null!
+                        : definitionSettings).TransformMetadataSettings(
                         nullArgName == "fieldType"
                             ? null!
                             : fieldType

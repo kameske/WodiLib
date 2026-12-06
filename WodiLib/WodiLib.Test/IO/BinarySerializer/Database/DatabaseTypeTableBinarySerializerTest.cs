@@ -100,7 +100,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
             );
 
             staticFunctionTestHelper.StaticFuncSuccess(
-                execFunc: () => DatabaseTypeTableBinarySerializer.Serialize(src)
+                execFunc: () => src.Serialize()
             );
 
             // 取得した結果の正しさは IO 名前空間の Read/Write テストで検証する

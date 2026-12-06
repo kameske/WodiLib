@@ -18,11 +18,26 @@ namespace WodiLib.Test.Tools
     /// </summary>
     internal static class CustomAssert
     {
-        public static void AreItemEquals<TExp, TAct>(TExp expected, TAct? actual, string? customMessage = null)
+        public static void AreItemEquals<TExp, TAct>(TExp? expected, TAct? actual, string? customMessage = null)
             where TExp : IEqualityComparable<TAct>
         {
+            if (expected is null && actual is null)
+            {
+                return;
+            }
+
+            if (expected is not null ^ actual is not null)
+            {
+                Assert.Fail(
+                    $"Expected: {expected}\n  But was: {actual}"
+                    + (customMessage is not null
+                        ? $", {customMessage}"
+                        : "")
+                );
+            }
+
             Assert.IsTrue(
-                expected.ItemEquals(actual),
+                expected!.ItemEquals(actual),
                 $"Expected: {expected}\n  But was: {actual}"
                 + (customMessage is not null
                     ? $", {customMessage}"

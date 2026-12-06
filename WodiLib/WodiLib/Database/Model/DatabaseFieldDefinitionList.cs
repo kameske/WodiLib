@@ -57,7 +57,7 @@ namespace WodiLib.Database
         public DatabaseFieldDefinitionList(IDatabaseFieldDefinitionListSettings settings)
             : this(
                 ValidateInitSettings(settings),
-                BuildSimpleList(settings.Settings),
+                BuildSimpleList,
                 BuildItemFromSettings
             )
         {
@@ -110,13 +110,12 @@ namespace WodiLib.Database
          */
         private IWodiLibListValidator<IDatabaseFieldDefinitionListSettings, IDatabaseFieldDefinitionSettings>
             BuildValidator(
-                IDatabaseFieldDefinitionListSettings _,
-                SimpleList<DatabaseFieldDefinition> itemsImpl
+                IDatabaseFieldDefinitionListSettings _
             )
         {
             return new RestrictedCapacityListValidator<IDatabaseFieldDefinitionListSettings,
                 IDatabaseFieldDefinitionSettings>(
-                countGetter: () => itemsImpl.Count,
+                countGetter: () => Count,
                 minCapacityGetter: GetMinCapacity,
                 maxCapacityGetter: GetMaxCapacity
             );

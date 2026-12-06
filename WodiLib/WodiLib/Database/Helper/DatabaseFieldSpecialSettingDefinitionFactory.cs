@@ -57,7 +57,7 @@ namespace WodiLib.Database
             }
 
             // 通常ここには来ない
-            throw new ArgumentException($"{settings}のファクトリメソッドが未実装です。");
+            throw new ArgumentException(ErrorMessage.NotImplementedFactory(settings));
         }
 
         /// <summary>
@@ -104,7 +104,7 @@ namespace WodiLib.Database
                 return CreateManual(cases);
             }
 
-            throw new ArgumentException($"{nameof(type)}のファクトリメソッドが未実装です。");
+            throw new ArgumentException(ErrorMessage.NotImplementedFactory(nameof(type)));
         }
 
         /// <summary>

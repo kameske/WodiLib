@@ -196,9 +196,23 @@ namespace WodiLib.Sys
         /// </summary>
         /// <param name="versionCode">バージョンコード</param>
         /// <returns>バージョンインスタンス</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="versionCode"/> が <see cref="WoditorVersion"/> の値として不適切な場合。
+        /// </exception>
         public static WoditorVersion FromCode(int versionCode)
         {
-            return AllItems.First(x => x.VersionCode == versionCode);
+            try
+            {
+                return AllItems.First(x => x.VersionCode == versionCode);
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(versionCode),
+                    versionCode,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(WoditorVersion), "コード値")
+                );
+            }
         }
 
         /// <summary>

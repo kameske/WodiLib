@@ -11,7 +11,7 @@ namespace WodiLib.Test.IO
     [TestFixture]
     public class TileSetFileIOTest
     {
-        private static Logger logger;
+        private static Logger logger = null!;
 
         [SetUp]
         public static void Setup()
@@ -59,7 +59,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessRead);
 
             var writer = new TileSetFileWriter(
-                $@"{TileSetFileDataTestItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"{TileSetFileDataTestItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
             var isSuccessWrite = false;
             try
             {
@@ -74,7 +75,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessWrite);
 
             Console.WriteLine(
-                $@"Written FilePath : {TileSetFileDataTestItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"Written FilePath : {TileSetFileDataTestItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
         }
 
         [Test]
@@ -99,7 +101,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessRead);
 
             var writer = new TileSetFileWriter(
-                $@"{TileSetFileDataTestItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"{TileSetFileDataTestItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
             var isSuccessWrite = false;
             try
             {
@@ -136,7 +139,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessRead);
 
             var writer = new TileSetFileWriter(
-                $@"{TileSetFileDataTestItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"{TileSetFileDataTestItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
             var isSuccessWrite = false;
             try
             {

@@ -6,9 +6,7 @@
 // see LICENSE file
 // ========================================
 
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using WodiLib.SourceGenerator.Core;
+using WodiLib.SourceGenerator.Core.Dtos;
 using WodiLib.SourceGenerator.Core.SourceBuilder;
 
 namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstract
@@ -25,11 +23,7 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
             /// </summary>
             /// <returns></returns>
             SourceFormatTarget SourceFormatTargetEqualsObject(
-                SemanticModel semanticModel,
-                BaseTypeDeclarationSyntax typeDecl,
-                INamedTypeSymbol source,
-                AttributeData selfAttributeData,
-                ILogger logger
+                ExtractedTypeInfo typeInfo
             );
 
             /// <summary>
@@ -37,11 +31,7 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
             /// </summary>
             /// <returns></returns>
             SourceFormatTarget SourceFormatTargetEqualsOther(
-                SemanticModel semanticModel,
-                BaseTypeDeclarationSyntax typeDecl,
-                INamedTypeSymbol source,
-                AttributeData selfAttributeData,
-                ILogger logger
+                ExtractedTypeInfo typeInfo
             );
         }
     }

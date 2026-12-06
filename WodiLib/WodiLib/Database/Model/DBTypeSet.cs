@@ -32,7 +32,7 @@ namespace WodiLib.Database
         )]
         public DatabaseTypeDefinition TypeDefinition
         {
-            get => typeDefinition;
+            [Pure] get => typeDefinition;
             set
             {
                 ThrowHelper.ValidatePropertyNotNull(value is null, nameof(TypeDefinition));

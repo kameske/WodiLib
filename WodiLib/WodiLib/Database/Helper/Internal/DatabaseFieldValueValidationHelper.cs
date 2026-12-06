@@ -31,7 +31,7 @@ namespace WodiLib.Database
             }
 
             throw new ArgumentException(
-                ErrorMessage.NotExecute($"{src.Name}の値種別が${type.Id}ではないため")
+                ErrorMessage.NotExecute($"{src.Name}の値種別が{type.Id}ではないため")
             );
         }
     }

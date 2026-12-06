@@ -24,6 +24,15 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                 $"/// <summary>",
                 $"/// {__}【読取専用】{modelInfo.Description}",
                 $"/// </summary>",
+                SourceTextFormatter.If(
+                    modelInfo.ClassRemarks != "",
+                    new[]
+                    {
+                        $"/// <remarks>",
+                        $"/// {__}{modelInfo.ClassRemarks}",
+                        $"/// </remarks>",
+                    }
+                ),
                 $"{modelInfo.Accessibility} {modelInfo.AbstractKeyword}partial class {modelInfo.ReadOnlyListInfo.ReadOnlyListClassName} : ModelBase,",
                 $"{__}{modelInfo.SettingsInterfaceInfo.SettingsInterfaceNameWithoutIOKeyword},",
                 $"{__}IEnumerable<{modelInfo.ReadOnlyRowType}>,",

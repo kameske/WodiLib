@@ -11,7 +11,7 @@ namespace WodiLib.Test.IO
     [TestFixture]
     public class MapTreeDataFileIOTest
     {
-        private static Logger logger;
+        private static Logger logger = null!;
 
         [SetUp]
         public static void Setup()
@@ -59,7 +59,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessRead);
 
             var writer = new MapTreeDataFileWriter(
-                $@"{MapTreeDataFileItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"{MapTreeDataFileItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
             var isSuccessWrite = false;
             try
             {
@@ -103,7 +104,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessRead);
 
             var writer = new MapTreeDataFileWriter(
-                $@"{MapTreeDataFileItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"{MapTreeDataFileItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
             var isSuccessWrite = false;
             try
             {

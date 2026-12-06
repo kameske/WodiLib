@@ -61,7 +61,7 @@ namespace WodiLib.Database
         /// </summary>
         /// <param name="code">コード</param>
         /// <returns>インスタンス</returns>
-        /// <exception cref="ArgumentException">
+        /// <exception cref="ArgumentOutOfRangeException">
         ///     存在しない値の場合。
         /// </exception>
         public static DatabaseDataNamingType FromCode(int code)
@@ -72,7 +72,11 @@ namespace WodiLib.Database
             }
             catch
             {
-                throw new ArgumentException($"{nameof(DatabaseDataNamingType)}の取得に失敗しました。条件値：{code}");
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(DatabaseDataNamingType), "コード値")
+                );
             }
         }
     }

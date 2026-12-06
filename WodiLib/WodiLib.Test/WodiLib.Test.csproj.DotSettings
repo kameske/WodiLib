@@ -1,21 +1,28 @@
 ﻿<wpf:ResourceDictionary xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                         xmlns:s="clr-namespace:System;assembly=mscorlib"
-                        xmlns:wpf="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                        xml:space="preserve">
+                        xmlns:wpf="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xml:space="preserve">
 	<s:Boolean
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cenum_005Cvariableaddress/@EntryIndexedValue">False</s:Boolean>
+    <s:Boolean
             x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cfactory/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
-            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cvalueobject/@EntryIndexedValue">True</s:Boolean>
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cvalueobject/@EntryIndexedValue">False</s:Boolean>
+    <s:Boolean
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cvalueobject_005Cvariableaddress/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
             x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cvariableaddress/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cvariableaddress_005Cenum/@EntryIndexedValue">False</s:Boolean>
+    <s:Boolean
             x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cvariableaddress_005Cextension/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
-            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cvariableaddress_005Cfactory/@EntryIndexedValue">True</s:Boolean>
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cvariableaddress_005Cfactory/@EntryIndexedValue">False</s:Boolean>
     <s:Boolean
-            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cvariableaddress_005Cimplements/@EntryIndexedValue">True</s:Boolean>
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cvariableaddress_005Chelper/@EntryIndexedValue">False</s:Boolean>
     <s:Boolean
-            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cvariableaddress_005Cvalueobject/@EntryIndexedValue">True</s:Boolean>
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cvariableaddress_005Cimplements/@EntryIndexedValue">False</s:Boolean>
+    <s:Boolean
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=cmn_005Cvariableaddress_005Cvalueobject/@EntryIndexedValue">False</s:Boolean>
     <s:Boolean
             x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=common_005Cmodel/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
@@ -23,21 +30,33 @@
     <s:Boolean
             x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=common_005Cvalueobject_005Cextension/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
-            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=database_005Cenum/@EntryIndexedValue">True</s:Boolean>
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=database_005Cenum/@EntryIndexedValue">False</s:Boolean>
     <s:Boolean
-            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=database_005Cextension/@EntryIndexedValue">True</s:Boolean>
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=database_005Cextension/@EntryIndexedValue">False</s:Boolean>
     <s:Boolean
-            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=database_005Chelper/@EntryIndexedValue">True</s:Boolean>
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=database_005Cextension_005Ccmn/@EntryIndexedValue">True</s:Boolean>
+    <s:Boolean
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=database_005Chelper/@EntryIndexedValue">False</s:Boolean>
     <s:Boolean
             x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=database_005Chelper_005Cinternal/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
-            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=database_005Cmodel/@EntryIndexedValue">True</s:Boolean>
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=database_005Chelper_005Cjsonconverter/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
-            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=database_005Cvalueobject/@EntryIndexedValue">True</s:Boolean>
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=database_005Cmodel/@EntryIndexedValue">False</s:Boolean>
+    <s:Boolean
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=database_005Cvalueobject/@EntryIndexedValue">False</s:Boolean>
+    <s:Boolean
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=event_005Ccharamovecommand/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
             x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=event_005Ccharamovecommand_005Cimplements/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=event_005Ccharamovecommand_005Cmodel/@EntryIndexedValue">False</s:Boolean>
+    <s:Boolean
             x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=event_005Ccharamovecommand_005Cvalueobject/@EntryIndexedValue">True</s:Boolean>
+    <s:Boolean
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=event_005Ceventcommand/@EntryIndexedValue">True</s:Boolean>
+    <s:Boolean
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=event_005Ceventcommand_005Cmodel_005Cinternal/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
             x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=event_005Ceventcommand_005Cobject/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
@@ -51,13 +70,13 @@
     <s:Boolean
             x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=io/@EntryIndexedValue">False</s:Boolean>
     <s:Boolean
-            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=io_005Ctestdata/@EntryIndexedValue">True</s:Boolean>
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=io_005Ctestdata/@EntryIndexedValue">False</s:Boolean>
     <s:Boolean
             x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=io_005Ctestdata_005Ccommon/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
             x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=io_005Ctestdata_005Ccommoneventdat/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean
-            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=io_005Ctestdata_005Cdatabase/@EntryIndexedValue">True</s:Boolean>
+            x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=io_005Ctestdata_005Cdatabase/@EntryIndexedValue">False</s:Boolean>
     <s:Boolean
             x:Key="/Default/CodeInspection/NamespaceProvider/NamespaceFoldersToSkip/=io_005Ctestdata_005Cini/@EntryIndexedValue">True</s:Boolean>
     <s:Boolean

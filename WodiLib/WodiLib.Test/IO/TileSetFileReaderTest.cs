@@ -12,7 +12,7 @@ namespace WodiLib.Test.IO
     [TestFixture]
     public class TileSetFileReaderTest
     {
-        private static Logger logger;
+        private static Logger logger = null!;
 
         [SetUp]
         public static void Setup()
@@ -33,7 +33,8 @@ namespace WodiLib.Test.IO
         {
             Common(
                 TileSetFileDataTestItemGenerator.GenerateData0(),
-                @"000_設定名.tile");
+                @"000_設定名.tile"
+            );
 
             Assert.True(true);
         }
@@ -43,7 +44,8 @@ namespace WodiLib.Test.IO
         {
             Common(
                 TileSetFileDataTestItemGenerator.GenerateData1(),
-                @"001_aaa.tile");
+                @"001_aaa.tile"
+            );
 
             Assert.True(true);
         }
@@ -72,7 +74,8 @@ namespace WodiLib.Test.IO
             if (!readResult)
             {
                 throw new InvalidOperationException(
-                    $"Error Occured. Message : {errorMessage}");
+                    $"Error Occured. Message : {errorMessage}"
+                );
             }
 
             Console.WriteLine("Write Test Clear.");
@@ -89,8 +92,9 @@ namespace WodiLib.Test.IO
                 if (readResultDataBytes.Length != bufLength)
                 {
                     throw new InvalidOperationException(
-                        $"Data Length Not Match. " +
-                        $"(answerLength: {bufLength}, readResultLength: {readResultDataBytes.Length})");
+                        $"Data Length Not Match. "
+                        + $"(answerLength: {bufLength}, readResultLength: {readResultDataBytes.Length})"
+                    );
                 }
 
                 for (long i = 0; i < 0; i++)
@@ -98,8 +102,9 @@ namespace WodiLib.Test.IO
                     if (readResultDataBytes[i] != buf[i])
                     {
                         throw new InvalidOperationException(
-                            $"Data Byte Not Match. (index: {i}, answer: {buf[i]}," +
-                            $" readResult: {readResultDataBytes[i]})");
+                            $"Data Byte Not Match. (index: {i}, answer: {buf[i]},"
+                            + $" readResult: {readResultDataBytes[i]})"
+                        );
                     }
                 }
             }
@@ -110,8 +115,9 @@ namespace WodiLib.Test.IO
             if (resultDataBytes.Length != readResultDataBytes.Length)
             {
                 throw new InvalidOperationException(
-                    $"Data Length Not Match. " +
-                    $"(answerLength: {resultDataBytes.Length}, readResultLength: {readResultDataBytes.Length})");
+                    $"Data Length Not Match. "
+                    + $"(answerLength: {resultDataBytes.Length}, readResultLength: {readResultDataBytes.Length})"
+                );
             }
 
             for (long i = 0; i < 0; i++)
@@ -119,8 +125,9 @@ namespace WodiLib.Test.IO
                 if (resultDataBytes[i] != readResultDataBytes[i])
                 {
                     throw new InvalidOperationException(
-                        $"Data Byte Not Match. (index: {i}, answer: {resultDataBytes[i]}," +
-                        $" readResult: {readResultDataBytes[i]})");
+                        $"Data Byte Not Match. (index: {i}, answer: {resultDataBytes[i]},"
+                        + $" readResult: {readResultDataBytes[i]})"
+                    );
                 }
             }
         }

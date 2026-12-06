@@ -7,9 +7,12 @@
 // ========================================
 
 using System;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using WodiLib.SourceGenerator.Core.Constants;
 using WodiLib.SourceGenerator.Core.Extensions;
+using WodiLib.SourceGenerator.Core.Extraction;
 
 namespace WodiLib.SourceGenerator.Core
 {
@@ -21,39 +24,38 @@ namespace WodiLib.SourceGenerator.Core
         /// <summary>ログファイルに付与するキー名</summary>
         private protected abstract string Key { get; }
 
-        private protected ILogger Logger { get; } = new DefaultLogger();
-
         public void Initialize(IncrementalGeneratorInitializationContext context)
         {
             try
             {
-                Logger.AppendLine($"{Key} Start");
-
                 /*
                     必要な Attribute, Enum などの初期登録を行う
                 */
                 context.RegisterPostInitializationOutput(ctx =>
                     {
+                        var logger = new DefaultLogger();
+                        logger.AppendLine($"{Key} Start");
+
                         var cnt = 0;
                         foreach (var info in PostInitializationRegisterInfoList)
                         {
                             cnt++;
                             try
                             {
-                                Logger.AppendLine(info.ToString());
-                                info.Emit(ctx, Logger);
+                                logger.AppendLine(info.ToString());
+                                info.Emit(ctx, logger);
                             }
                             catch (Exception ex)
                             {
-                                Logger.AppendLine(
-                                    $"        {cnt}{Environment.NewLine}{info}{Environment.NewLine}{ex}{Environment.NewLine}"
+                                logger.AppendLine(
+                                    $"        {cnt}{StringConstants.NewLine}{info}{StringConstants.NewLine}{ex}{StringConstants.NewLine}"
                                 );
                             }
                         }
 
-                        if (Logger.HasLog)
+                        if (logger.HasLog)
                         {
-                            ctx.AddSource($"{Key}_RegisterForPostInitialization.log", Logger.ToOutputText());
+                            ctx.AddSource($"{Key}_RegisterForPostInitialization.log", logger.ToOutputText());
                         }
                     }
                 );
@@ -86,51 +88,62 @@ namespace WodiLib.SourceGenerator.Core
 
                                         var attrClassSymbol = ctorSymbol.ContainingType;
 
-                                        if (IsTargetAttribute(attrClassSymbol, targetAttributeInfo))
+                                        if (attrClassSymbol.IsSameOrExtended(
+                                                targetAttributeInfo.TargetAttributeFullName
+                                            ))
                                         {
-                                            // 条件にマッチした型を返す
-                                            if (ctx.SemanticModel.GetDeclaredSymbol(typeDecl) is INamedTypeSymbol
-                                                typeSymbol)
-                                            {
-                                                return new Tuple<SemanticModel, BaseTypeDeclarationSyntax,
-                                                    INamedTypeSymbol>(ctx.SemanticModel, typeDecl, typeSymbol);
-                                            }
+                                            var typeSymbol =
+                                                ctx.SemanticModel.GetDeclaredSymbol(typeDecl) as INamedTypeSymbol;
+                                            if (typeSymbol is null) return null;
 
-                                            return null;
+                                            var selfAttributeData = typeSymbol.GetAttributes()
+                                                .FirstOrDefault(a =>
+                                                    a.AttributeClass is not null
+                                                    && a.AttributeClass.IsSameOrExtended(
+                                                        targetAttributeInfo.TargetAttributeFullName
+                                                    )
+                                                );
+                                            if (selfAttributeData is null) return null;
+
+                                            return TypeInfoExtractor.Extract(
+                                                ctx.SemanticModel,
+                                                typeDecl,
+                                                typeSymbol,
+                                                selfAttributeData,
+                                                targetAttributeInfo
+                                            );
                                         }
                                     }
                                 }
 
-                                // マッチしなかった場合は null
                                 return null;
                             }
                         )
-                        // null を除外
                         .Where(static x => x != null);
 
+                    var key = Key;
                     context.RegisterSourceOutput(
                         provider,
-                        (ctx, tuple) =>
+                        (ctx, typeInfo) =>
                         {
-                            var (semanticModel, typeDecl, typeSymbol) = tuple;
-
+                            if (typeInfo is null) return;
+                            var logger = new DefaultLogger();
                             try
                             {
-                                Logger.AppendLine($"start Emit {targetAttributeInfo.TargetAttributeFullName}.");
-
-                                targetAttributeInfo.EmitGeneratedSource(
-                                    ctx,
-                                    semanticModel,
-                                    typeDecl,
-                                    typeSymbol,
-                                    Logger
-                                );
+                                logger.AppendLine($"start Emit {targetAttributeInfo.TargetAttributeFullName}.");
+                                targetAttributeInfo.EmitGeneratedSource(ctx, typeInfo, logger);
                             }
                             catch (Exception ex)
                             {
-                                Logger.AppendLine(ex.ToString());
-                                ctx.AddSource($"{Key}_EmitGeneratedSourceError.log", ex.ToString());
-                                Console.WriteLine(ex.ToString());
+                                logger.AppendLine(ex.ToString());
+                                ctx.AddSource($"{key}_EmitGeneratedSourceError.log", ex.ToString());
+                                ctx.ReportDiagnostic(
+                                    Diagnostics.CreateWLSG0001_EmitFailed(
+                                        Location.None,
+                                        targetAttributeInfo.TargetAttributeFullName,
+                                        ex.ToString()
+                                    )
+                                );
                             }
                         }
                     );
@@ -138,22 +151,13 @@ namespace WodiLib.SourceGenerator.Core
             }
             catch (Exception ex)
             {
-                Logger.AppendLine($"{Key} Start Error");
-                Logger.AppendLine(ex.ToString());
-
                 context.RegisterPostInitializationOutput(ctx =>
                     ctx.AddSource(
                         $"{Key}_InitializeError.log",
-                        $"// {ex.Message}{Environment.NewLine}// {ex.StackTrace}\r\n{Logger.ToOutputText()}"
+                        $"// {ex.Message}{StringConstants.NewLine}// {ex.StackTrace}"
                     )
                 );
-                Console.WriteLine(ex.Message);
             }
-        }
-
-        private bool IsTargetAttribute(INamedTypeSymbol attrSymbol, IMainSourceAddable targetAttributeInfo)
-        {
-            return attrSymbol.IsSameOrExtended(targetAttributeInfo.TargetAttributeFullName);
         }
 
         /// <summary>

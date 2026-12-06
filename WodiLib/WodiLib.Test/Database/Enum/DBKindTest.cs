@@ -22,9 +22,9 @@ namespace WodiLib.Test.Database.Enum
         [Test]
         public static void ConstValueTest_Id()
         {
-            Assert.AreEqual(DatabaseKind.Changeable.Id, "Changeable");
-            Assert.AreEqual(DatabaseKind.User.Id, "User");
-            Assert.AreEqual(DatabaseKind.System.Id, "System");
+            Assert.AreEqual("Changeable", DatabaseKind.Changeable.Id);
+            Assert.AreEqual("User", DatabaseKind.User.Id);
+            Assert.AreEqual("System", DatabaseKind.System.Id);
         }
 
         /// <summary>
@@ -33,9 +33,9 @@ namespace WodiLib.Test.Database.Enum
         [Test]
         public static void ConstValueTest_Code()
         {
-            Assert.AreEqual(DatabaseKind.Changeable.Code, 0);
-            Assert.AreEqual(DatabaseKind.User.Code, 2);
-            Assert.AreEqual(DatabaseKind.System.Code, 1);
+            Assert.AreEqual(0, DatabaseKind.Changeable.Code);
+            Assert.AreEqual(2, DatabaseKind.User.Code);
+            Assert.AreEqual(1, DatabaseKind.System.Code);
         }
 
         #endregion
@@ -72,7 +72,7 @@ namespace WodiLib.Test.Database.Enum
         {
             staticFunctionTestHelper.StaticFuncFailure(
                 execFunc: () => DatabaseKind.FromCode(3),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentOutOfRangeException))
             );
         }
 

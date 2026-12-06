@@ -10,7 +10,7 @@ namespace WodiLib.Test.IO
     [TestFixture]
     public class EditorIniFileReaderTest
     {
-        private static Logger logger;
+        private static Logger logger = null!;
 
         [SetUp]
         public static void Setup()
@@ -31,7 +31,8 @@ namespace WodiLib.Test.IO
         {
             Common(
                 EditorIniDataTestItemGenerator.GenerateData0(),
-                @"Dir0\Editor.ini");
+                @"Dir0\Editor.ini"
+            );
 
             Assert.True(true);
         }
@@ -60,7 +61,8 @@ namespace WodiLib.Test.IO
             if (!readResult)
             {
                 throw new InvalidOperationException(
-                    $"Error Occured. Message : {errorMessage}");
+                    $"Error Occured. Message : {errorMessage}"
+                );
             }
 
             Assert.NotNull(readData);

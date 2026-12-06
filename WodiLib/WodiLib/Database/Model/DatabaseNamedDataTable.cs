@@ -66,7 +66,7 @@ namespace WodiLib.Database
         /// </exception>
         public DatabaseNamedDataTable(IDatabaseNamedDataTableSettings settings) : this(
             ValidateInitSettings(settings),
-            BuildSimpleList(settings.Settings)
+            BuildSimpleList
         )
         {
         }
@@ -148,8 +148,7 @@ namespace WodiLib.Database
                 DatabaseFieldValue
             >
             BuildValidator(
-                IDatabaseNamedDataTableSettings _,
-                SimpleList<DatabaseNamedDataRow> _2
+                IDatabaseNamedDataTableSettings _
             )
         {
             var getSelf = new Func<ReadOnlyDatabaseNamedDataTable>(() => this);

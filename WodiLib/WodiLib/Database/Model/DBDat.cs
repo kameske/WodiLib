@@ -25,7 +25,7 @@ namespace WodiLib.Database
         [SettingsProperty]
         public DatabaseKind? DbKind
         {
-            get => dbKind;
+            [Pure] get => dbKind;
             set => SetField(ref dbKind, value);
         }
 
@@ -41,7 +41,7 @@ namespace WodiLib.Database
         )]
         public DatabaseDataTableWithDataNamingDefinitionList DataTableDefinitionList
         {
-            get => dataTableDefinitionList;
+            [Pure] get => dataTableDefinitionList;
             set
             {
                 ThrowHelper.ValidatePropertyNotNull(value is null, nameof(DataTableDefinitionList));

@@ -68,7 +68,7 @@ namespace WodiLib.Database
         [ImmutableProperty]
         public DatabaseFieldType FieldType
         {
-            get => fieldType;
+            [Pure] get => fieldType;
             set
             {
                 ThrowHelper.ValidatePropertyNotNull(value is null, nameof(FieldType));
@@ -108,7 +108,7 @@ namespace WodiLib.Database
         public DatabaseFieldValueList(IDatabaseFieldValueListSettings settings)
             : this(
                 ValidateInitSettings(settings),
-                BuildSimpleList(settings.Settings),
+                BuildSimpleList,
                 BuildItemFromSettings
             )
         {
@@ -163,12 +163,11 @@ namespace WodiLib.Database
          * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
          */
         private IWodiLibListValidator<IDatabaseFieldValueListSettings, DatabaseFieldValue> BuildValidator(
-            IDatabaseFieldValueListSettings settings,
-            SimpleList<DatabaseFieldValue> itemsImpl
+            IDatabaseFieldValueListSettings settings
         )
         {
             return new DatabaseFieldValueListValidator(
-                countGetter: () => itemsImpl.Count,
+                countGetter: () => Count,
                 minCapacityGetter: GetMinCapacity,
                 maxCapacityGetter: GetMaxCapacity,
                 fieldType: settings.FieldType

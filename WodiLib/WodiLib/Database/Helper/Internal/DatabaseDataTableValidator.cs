@@ -39,10 +39,10 @@ namespace WodiLib.Database
             : base(
                 rowCountGetter,
                 columnCountGetter,
-                minRowCapacityGetter: () => DatabaseConst.MinDataLength,
-                maxRowCapacityGetter: () => DatabaseConst.MaxDataLength,
-                minColumnCapacityGetter: () => DatabaseConst.MinFieldLength,
-                maxColumnCapacityGetter: () => DatabaseConst.MaxFieldLength,
+                minRowCapacityGetter: GetMinRowCapacityDelegate,
+                maxRowCapacityGetter: GetMaxRowCapacityDelegate,
+                minColumnCapacityGetter: GetMinColumnCapacityDelegate,
+                maxColumnCapacityGetter: GetMaxColumnCapacityDelegate,
                 rowItemsName: "データ",
                 columnItemsName: "項目"
             )
@@ -171,5 +171,17 @@ namespace WodiLib.Database
             GetFieldTypesDelegate fieldTypesGetter,
             int columnIndex
         ) => fieldTypesGetter.Invoke()[columnIndex];
+
+        private new static GetMinRowCapacityDelegate GetMinRowCapacityDelegate
+            => () => DatabaseConst.MinDataLength;
+
+        private new static GetMaxRowCapacityDelegate GetMaxRowCapacityDelegate
+            => () => DatabaseConst.MaxDataLength;
+
+        private new static GetMinColumnCapacityDelegate GetMinColumnCapacityDelegate
+            => () => DatabaseConst.MinFieldLength;
+
+        private new static GetMaxColumnCapacityDelegate GetMaxColumnCapacityDelegate
+            => () => DatabaseConst.MaxFieldLength;
     }
 }

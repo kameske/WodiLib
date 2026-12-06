@@ -187,7 +187,7 @@ namespace WodiLib.Test.SourceGenerator
         [Test]
         public static void SetNowStringValue_Success()
         {
-            var instance = new StubFixedLength2DList(CreateSettingsDto(4));
+            var instance = new StubFixedLength2DList(CreateSettingsDto());
             impureActionTestHelper.ImpureActionSuccess(
                 instance,
                 target => target.SetNowStringValue(),

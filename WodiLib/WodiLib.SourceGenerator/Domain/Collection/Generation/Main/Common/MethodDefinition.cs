@@ -6,10 +6,7 @@
 // see LICENSE file
 // ========================================
 
-using System.Collections.Generic;
 using System.Linq;
-using Microsoft.CodeAnalysis;
-using WodiLib.SourceGenerator.Core.Extensions;
 
 namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
 {
@@ -20,51 +17,36 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
     {
         public string[] ImplementationCode => new StringList()
             .AppendLine(DocComment)
+            .AppendLine(PreservedAttributes)
             .Append(
                 $"{accessibility} {ReturnTypeName}{NullableMark} {Name}{TypeParamDefinition}({ArgTypeAndNamesDefinition})"
             )
             .Append(MethodBody)
             .ToArray();
 
-
-        private readonly IMethodSymbol methodSymbol;
+        private readonly MethodData methodData;
         private readonly string accessibility;
 
-        private string ReturnTypeName => methodSymbol.ReturnType.FullName();
-        private string Name => methodSymbol.Name;
+        private string ReturnTypeName => methodData.ReturnTypeFullName;
+        private string Name => methodData.Name;
 
-        private string TypeParamDefinition => methodSymbol.TypeParameters.Length == 0
+        private string TypeParamDefinition => methodData.TypeParams.Length == 0
             ? ""
-            : $"<{string.Join(", ", methodSymbol.TypeParameters.Select(t => t.Name))}>";
+            : $"<{string.Join(", ", methodData.TypeParams)}>";
 
-        private (List<string> Types, List<string> TypeAndNames) ArgDefinitions => methodSymbol.Parameters.Aggregate(
-            (
-                new List<string>(),
-                new List<string>()
-            ),
-            (acc, p) =>
-            {
-                var refKind = p.RefKind switch
-                {
-                    RefKind.Out => "out ",
-                    RefKind.Ref => "ref ",
-                    _ => "",
-                };
-                acc.Item1.Add(p.Type.ToString());
-                acc.Item2.Add($"{refKind}{p.Type} {p.Name}");
-                return acc;
-            }
-        );
-
-        private string ArgTypeAndNamesDefinition => string.Join(", ", ArgDefinitions.TypeAndNames);
+        private string ArgTypeAndNamesDefinition =>
+            string.Join(", ", methodData.Params.Select(p => $"{p.RefKindPrefix}{p.TypeName} {p.Name}"));
 
         private string DocComment => $"/// <inheritdoc/>";
+
+        /// <summary>元のメソッドから保持する属性の配列</summary>
+        private string[] PreservedAttributes { get; }
 
         private string[] MethodBody
         {
             get
             {
-                if (methodSymbol.IsAbstract)
+                if (methodData.IsAbstract)
                 {
                     return new[]
                     {
@@ -72,7 +54,7 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                     };
                 }
 
-                var bodyParam = string.Join(", ", methodSymbol.Parameters.Select(p => p.Name));
+                var bodyParam = string.Join(", ", methodData.Params.Select(p => p.Name));
                 return new[]
                 {
                     $" => MutableInstance.{Name}{TypeParamDefinition}({bodyParam});",
@@ -80,17 +62,17 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
             }
         }
 
-        private string NullableMark => methodSymbol.ReturnType.NullableAnnotation == NullableAnnotation.Annotated
+        private string NullableMark => methodData.IsNullableReturn
             ? "?"
             : "";
 
         public MethodDefinition(
-            IMethodSymbol methodSymbol,
-            string accessibility
+            MethodData data
         )
         {
-            this.methodSymbol = methodSymbol;
-            this.accessibility = accessibility;
+            methodData = data;
+            accessibility = data.Accessibility;
+            PreservedAttributes = data.PreservedAttributes;
         }
     }
 }

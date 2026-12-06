@@ -100,7 +100,7 @@ namespace WodiLib.Sys
         /// <returns>エラーメッセージ</returns>
         public static string GreaterOrEqual(string itemName, IntOrStr limit, int value)
         {
-            return $"{itemName}は{limit.ToValueString()}以上である必要があります。" + $"(設定値：{value}";
+            return $"{itemName}は{limit.ToValueString()}以上である必要があります。" + $"(設定値：{value})";
         }
 
         /// <summary>
@@ -112,7 +112,7 @@ namespace WodiLib.Sys
         /// <returns>エラーメッセージ</returns>
         public static string LessOrEqual(string itemName, IntOrStr limit, int value)
         {
-            return $"{itemName}は{limit.ToValueString()}以下である必要があります。" + $"(設定値：{value}";
+            return $"{itemName}は{limit.ToValueString()}以下である必要があります。" + $"(設定値：{value})";
         }
 
         /// <summary>
@@ -209,6 +209,19 @@ namespace WodiLib.Sys
         public static string LengthRange(string itemName, IntOrStr min, IntOrStr max, int size)
         {
             return $"{itemName}のサイズは{min.ToValueString()}～{max.ToValueString()}にする必要があります。(サイズ：{size})";
+        }
+
+        /// <summary>
+        ///     バイト数エラーメッセージ
+        /// </summary>
+        /// <param name="itemName">エラー項目名</param>
+        /// <param name="min">最小値</param>
+        /// <param name="max">最大値</param>
+        /// <param name="byteLength">バイト数</param>
+        /// <returns>エラーメッセージ</returns>
+        public static string ByteLengthRange(string itemName, IntOrStr min, IntOrStr max, int byteLength)
+        {
+            return $"{itemName}のバイト数は{min.ToValueString()}～{max.ToValueString()}にする必要があります。(バイト数：{byteLength})";
         }
 
         /// <summary>
@@ -338,6 +351,86 @@ namespace WodiLib.Sys
         public static string ReasonInsufficientSpaceCopyDest()
         {
             return "コピー先の領域が不足するため";
+        }
+
+        /// <summary>
+        ///     指定値に対応する要素の取得に失敗した場合のエラーメッセージ
+        /// </summary>
+        /// <param name="itemName">取得対象名</param>
+        /// <param name="conditionValue">条件値</param>
+        /// <returns>エラーメッセージ</returns>
+        public static string FailedToGet(string itemName, object conditionValue)
+        {
+            return $"{itemName}の取得に失敗しました。条件値：{conditionValue}";
+        }
+
+        /// <summary>
+        ///     ファクトリメソッドが未実装の場合のエラーメッセージ
+        /// </summary>
+        /// <param name="target">対象</param>
+        /// <returns>エラーメッセージ</returns>
+        public static string NotImplementedFactory(object target)
+        {
+            return $"{target}のファクトリメソッドが未実装です。";
+        }
+
+        /// <summary>
+        ///     JSON に予期しないプロパティが含まれる場合のエラーメッセージ
+        /// </summary>
+        /// <param name="propertyName">プロパティ名</param>
+        /// <returns>エラーメッセージ</returns>
+        public static string JsonUnexpectedProperty(string propertyName)
+        {
+            return $"予期しないプロパティです。(プロパティ名: {propertyName})";
+        }
+
+        /// <summary>
+        ///     JSON の要素に null が含まれる場合のエラーメッセージ
+        /// </summary>
+        /// <returns>エラーメッセージ</returns>
+        public static string JsonNullElementNotAllowed()
+        {
+            return "null 要素は許可されていません。";
+        }
+
+        /// <summary>
+        ///     更新できない場合のエラーメッセージ
+        /// </summary>
+        /// <param name="reason">更新できない理由</param>
+        /// <returns>エラーメッセージ</returns>
+        public static string NotUpdate(string reason)
+        {
+            return $"{reason}更新できません。";
+        }
+
+        /// <summary>
+        ///     取得できない場合のエラーメッセージ
+        /// </summary>
+        /// <param name="reason">取得できない理由</param>
+        /// <returns>エラーメッセージ</returns>
+        public static string NotGet(string reason)
+        {
+            return $"{reason}取得できません。";
+        }
+
+        /// <summary>
+        ///     JSON の値が不正な場合のエラーメッセージ
+        /// </summary>
+        /// <param name="itemName">項目名</param>
+        /// <param name="value">設定値</param>
+        /// <returns>エラーメッセージ</returns>
+        public static string JsonInvalidValue(string itemName, object value)
+        {
+            return $"{itemName} の値が不正です。(設定値:{value})";
+        }
+
+        /// <summary>
+        ///     JSON シリアル化に対応していないオブジェクトの場合のエラーメッセージ
+        /// </summary>
+        /// <returns>エラーメッセージ</returns>
+        public static string JsonUnsupportedObject()
+        {
+            return "JSONシリアル化に対応していないオブジェクトです。";
         }
     }
 }

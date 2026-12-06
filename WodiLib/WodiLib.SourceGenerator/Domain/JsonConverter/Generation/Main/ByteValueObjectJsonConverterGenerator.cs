@@ -6,9 +6,8 @@
 // see LICENSE file
 // ========================================
 
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using WodiLib.SourceGenerator.Core;
+using WodiLib.SourceGenerator.Core.Dtos;
 using WodiLib.SourceGenerator.Core.SourceAddables.PostInitialize;
 using WodiLib.SourceGenerator.Core.SourceBuilder;
 using WodiLib.SourceGenerator.Core.Templates.FromAttribute;
@@ -23,10 +22,7 @@ namespace WodiLib.SourceGenerator.Domain.JsonConverter.Generation.Main
             => ByteValueObjectJsonConvertAttribute.Instance;
 
         private protected override SourceFormatTargetBlock GenerateTImportUsingSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
@@ -43,22 +39,14 @@ namespace WodiLib.SourceGenerator.Domain.JsonConverter.Generation.Main
         }
 
         private protected override SourceFormatTargetBlock GenerateTypeDefinitionSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
-            var accessibility = AccessibilityConverter.ConvertSourceText(source.DeclaredAccessibility);
-            var byteValueObjectClassName = source.Name;
+            var accessibility = typeInfo.AccessibilityText;
+            var byteValueObjectClassName = typeInfo.Name;
             var converterClassName = $"{byteValueObjectClassName}JsonConverter";
-
-            var classOrRecordOrStruct = source.IsRecord
-                ? "record"
-                : source.TypeKind == TypeKind.Class
-                    ? "class"
-                    : "struct";
+            var classOrRecordOrStruct = typeInfo.ClassOrRecordOrStruct;
 
             return SourceTextFormatter.Format(
                 "",

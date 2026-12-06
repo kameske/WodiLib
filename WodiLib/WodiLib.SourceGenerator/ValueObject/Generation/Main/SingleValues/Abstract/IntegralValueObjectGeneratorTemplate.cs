@@ -9,13 +9,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using WodiLib.SourceGenerator.Core;
+using WodiLib.SourceGenerator.Core.Dtos;
 using WodiLib.SourceGenerator.Core.Extensions;
 using WodiLib.SourceGenerator.Core.SourceBuilder;
 using WodiLib.SourceGenerator.Core.Templates.FromAttribute;
 using WodiLib.SourceGenerator.ValueObject.Generation.Helper;
+using WodiLib.SourceGenerator.ValueObject.Generation.PostInitAction.Attributes.Abstract;
 using WodiLib.SourceGenerator.ValueObject.Generation.PostInitAction.Enums;
 using MyAttr =
     WodiLib.SourceGenerator.ValueObject.Generation.PostInitAction.Attributes.Abstract.
@@ -30,70 +30,136 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
     internal abstract class IntegralValueObjectGeneratorTemplate : SingleValueObjectGeneratorTemplate
     {
         /// <inheritdoc/>
+        public override IReadOnlyList<AttributePropertySpec> AttributePropertySpecs { get; }
+            = new[]
+            {
+                // from SingleValueObjectGeneratorTemplate
+                AttributePropertySpec.Recursive<string>(
+                    SingleValueObjectAttribute.PropertyName.Name
+                ),
+                AttributePropertySpec.Recursive<int?>(
+                    BasicObjectAttribute.CastType.Name
+                ),
+                AttributePropertySpec.Recursive<bool?>(
+                    BasicObjectAttribute.ImplementEquatable.Name
+                ),
+                AttributePropertySpec.Recursive<bool?>(
+                    BasicObjectAttribute.OverrideBasicMethods.Name
+                ),
+                AttributePropertySpec.Recursive<bool?>(
+                    SingleValueObjectAttribute.IsComparable.Name
+                ),
+                // IntegralValueObject specific
+                AttributePropertySpec.Recursive<bool?>(MyAttr.IsUseBasicFormattable.Name),
+                AttributePropertySpec.Recursive<int?>(MyAttr.Operations.Name),
+                AttributePropertySpec.Recursive<int?>(MyAttr.MaxValue.Name),
+                AttributePropertySpec.Recursive<int?>(MyAttr.MinValue.Name),
+                AttributePropertySpec.Recursive<int?>(MyAttr.SafetyMaxValue.Name),
+                AttributePropertySpec.Recursive<int?>(MyAttr.SafetyMinValue.Name),
+                AttributePropertySpec.RecursiveArray(MyAttr.AddAndSubtractTypes.Name),
+                AttributePropertySpec.RecursiveArray(MyAttr.MultipleAndDivideOtherTypes.Name),
+                AttributePropertySpec.RecursiveArray(MyAttr.CompareOtherTypes.Name),
+            };
+
+        /// <inheritdoc/>
+        public override IReadOnlyList<PreComputedFlag> PreComputedFlags { get; }
+            = new[]
+            {
+                // from SingleValueObjectGeneratorTemplate
+                new PreComputedFlag(
+                    "Parent_PropertyName",
+                    (_, attrData) =>
+                        attrData.GetParentPropertyDataRecursive<string?>(
+                            SingleValueObjectAttribute.PropertyName.Name
+                        )
+                ),
+                new PreComputedFlag(
+                    "ParentIsImplementComparable",
+                    (typeSymbol, _) =>
+                    {
+                        if (!typeSymbol.IsExtended()) return false;
+                        var baseType = typeSymbol.BaseType!;
+                        return baseType.AllInterfaces.Any(x =>
+                            x.ToDisplayString() == "System.IComparable"
+                            || x.OriginalDefinition.ToDisplayString() == "System.IComparable<T>"
+                        );
+                    }
+                ),
+                // IntegralValueObject specific
+                new PreComputedFlag(
+                    "IsParentImplements_MaxValue",
+                    (typeSymbol, attrData) =>
+                        typeSymbol.IsParentImplementsPropertyRecursive(MyAttr.MaxValue, attrData)
+                ),
+                new PreComputedFlag(
+                    "IsParentImplements_MinValue",
+                    (typeSymbol, attrData) =>
+                        typeSymbol.IsParentImplementsPropertyRecursive(MyAttr.MinValue, attrData)
+                ),
+                new PreComputedFlag(
+                    "IsParentImplements_SafetyMaxValue",
+                    (typeSymbol, attrData) =>
+                        typeSymbol.IsParentImplementsPropertyRecursive(MyAttr.SafetyMaxValue, attrData)
+                ),
+                new PreComputedFlag(
+                    "IsParentImplements_SafetyMinValue",
+                    (typeSymbol, attrData) =>
+                        typeSymbol.IsParentImplementsPropertyRecursive(MyAttr.SafetyMinValue, attrData)
+                ),
+                new PreComputedFlag(
+                    "Parent_Operations",
+                    (_, attrData) =>
+                        attrData.GetParentPropertyDataRecursive<int?>(MyAttr.Operations.Name)
+                ),
+            };
+
+        /// <inheritdoc/>
         private protected override bool IsImplementEquatable(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol typeSymbol,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
-            => !typeSymbol.IsRecord;
+            => !typeInfo.IsRecord;
 
         /// <inheritdoc/>
         private protected sealed override bool IsImplementFormattable(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol typeSymbol,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
-            => selfAttributeData.GetPropertyDataRecursive<bool?>(MyAttr.IsUseBasicFormattable.Name) ?? false;
+            => typeInfo.GetAttr<bool?>(MyAttr.IsUseBasicFormattable.Name) ?? false;
 
         private protected sealed override bool ParentIsImplementFormattable(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol typeSymbol,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
-            => typeSymbol.IsExtended();
+            => typeInfo.IsExtended;
 
         /// <inheritdoc/>
         private protected sealed override bool ParentIsImplementComparable(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol typeSymbol,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
             => IntegralNumericOperation.CanCompare(
-                selfAttributeData.GetParentPropertyDataRecursive<int?>(MyAttr.Operations.Name)?.ToString()
+                typeInfo.GetAttr<int?>("Parent_Operations")?.ToString()
             );
 
         /// <inheritdoc/>
         private protected override SourceFormatTargetBlock SourceFormatTargetsPublicStaticProperties(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol typeSymbol,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
-            var isValidateRange = IsValidateRange(selfAttributeData);
+            var isValidateRange = IsValidateRange(typeInfo);
             var isValidateSafetyRange = IsValidateSafetyRange(
-                selfAttributeData
+                typeInfo
             );
 
             if (!isValidateRange && !isValidateSafetyRange) return Array.Empty<SourceFormatTarget>();
 
-            var isNewMaxMinValue = typeSymbol.IsParentImplementsPropertyRecursive(MyAttr.MaxValue, selfAttributeData)
-                                   || typeSymbol.IsParentImplementsPropertyRecursive(
-                                       MyAttr.MinValue,
-                                       selfAttributeData
-                                   );
+            var isNewMaxMinValue = (typeInfo.GetAttr<bool>("IsParentImplements_MaxValue"))
+                                   || (typeInfo.GetAttr<bool>("IsParentImplements_MinValue"));
             var isNewSafetyMaxMinValue =
-                typeSymbol.IsParentImplementsPropertyRecursive(MyAttr.SafetyMaxValue, selfAttributeData)
-                || typeSymbol.IsParentImplementsPropertyRecursive(MyAttr.SafetyMinValue, selfAttributeData);
+                (typeInfo.GetAttr<bool>("IsParentImplements_SafetyMaxValue"))
+                || (typeInfo.GetAttr<bool>("IsParentImplements_SafetyMinValue"));
 
             return SourceTextFormatter.Format(
                 "",
@@ -101,12 +167,12 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                     isValidateRange,
                     SourceFormatTargetHelper.SourceFormatTargetsClassConstant_Numeric(
                         MyAttr.MaxValue,
-                        selfAttributeData,
+                        typeInfo,
                         isOverwrittenProperty: isNewMaxMinValue
                     ),
                     SourceFormatTargetHelper.SourceFormatTargetsClassConstant_Numeric(
                         MyAttr.MinValue,
-                        selfAttributeData,
+                        typeInfo,
                         isOverwrittenProperty: isNewMaxMinValue
                     )
                 ),
@@ -114,12 +180,12 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                     isValidateSafetyRange,
                     SourceFormatTargetHelper.SourceFormatTargetsClassConstant_Numeric(
                         MyAttr.SafetyMaxValue,
-                        selfAttributeData,
+                        typeInfo,
                         isOverwrittenProperty: isNewSafetyMaxMinValue
                     ),
                     SourceFormatTargetHelper.SourceFormatTargetsClassConstant_Numeric(
                         MyAttr.SafetyMinValue,
-                        selfAttributeData,
+                        typeInfo,
                         isOverwrittenProperty: isNewSafetyMaxMinValue
                     )
                 )
@@ -128,14 +194,11 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
 
         /// <inheritdoc/>
         private protected override SourceFormatTargetBlock SourceFormatTargetsConstructorException(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol typeSymbol,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
-            if (!IsValidateRange(selfAttributeData))
+            if (!IsValidateRange(typeInfo))
                 return Array.Empty<SourceFormatTarget>();
 
             return SourceTextFormatter.Format(
@@ -151,25 +214,22 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
 
         /// <inheritdoc/>
         private protected override SourceFormatTargetBlock SourceFormatTargetsConstructorBody(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol typeSymbol,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
-        ) // => throw new Exception(typeSymbol.BaseType.SpecialType.ToString());
+        )
             => SourceTextFormatter.Format(
                 "",
                 SourceTextFormatter.If(
-                    IsValidateRange(selfAttributeData),
+                    IsValidateRange(typeInfo),
                     new SourceFormatTarget[]
                     {
                         $"{{   // value range",
-                        $@"{__}if (value < {MyAttr.MinValue.Name} || {MyAttr.MaxValue.Name} < value) throw new System.ArgumentOutOfRangeException(nameof(value), value, $""value between {{{MyAttr.MinValue.Name}}} and {{{MyAttr.MaxValue.Name}}}"");",
+                        $"{__}WodiLib.Sys.ThrowHelper.ValidateArgumentValueRange(value < {MyAttr.MinValue.Name} || {MyAttr.MaxValue.Name} < value, nameof(value), value, {MyAttr.MinValue.Name}, {MyAttr.MaxValue.Name});",
                         $"}}",
                     }
                 ),
                 SourceTextFormatter.If(
-                    IsValidateSafetyRange(selfAttributeData),
+                    IsValidateSafetyRange(typeInfo),
                     new SourceFormatTarget[]
                     {
                         $"{{   // safety value range",
@@ -179,11 +239,11 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                 ),
                 SourceTextFormatter.If(
                     // Rootクラスのみ
-                    !typeSymbol.IsExtended(),
+                    !typeInfo.IsExtended,
                     new SourceFormatTarget[]
                     {
                         // DoConstructorExpansion メソッドで RawValue を更新する可能性があるので RawValue の初期化を先に行う
-                        $"{selfAttributeData.GetPropertyDataRecursive<string>(MyAttr.PropertyName.Name)} = value;",
+                        $"{typeInfo.GetAttr<string>(SingleValueObjectAttribute.PropertyName.Name)} = value;",
                     }
                 ),
                 new[]
@@ -194,24 +254,21 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
 
         /// <inheritdoc/>
         private protected sealed override SourceFormatTargetBlock SourceFormatTargetsExtendBody(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol typeSymbol,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
-            var fullName = typeSymbol.FullName();
+            var fullName = typeInfo.FullName;
 
-            var operations = selfAttributeData.GetPropertyDataRecursive<int?>(MyAttr.Operations.Name).ToString();
+            var operations = typeInfo.GetAttr<int?>(MyAttr.Operations.Name).ToString();
             var canIncreaseAndDecrease = IntegralNumericOperation.CanIncreaseAndDecrease(operations);
             var addAndSubtractableTypes = AddAndSubtractableTypes(
-                    selfAttributeData,
+                    typeInfo,
                     fullName
                 )
                 .ToArray();
             var multipleAndDividableTypes = MultipleAndDividableTypes(
-                    selfAttributeData,
+                    typeInfo,
                     fullName
                 )
                 .ToArray();
@@ -222,15 +279,17 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
             var canOr = IntegralNumericOperation.CanOr(operations);
             var canXor = IntegralNumericOperation.CanXor(operations);
             var comparableTypes = ComparableTypes(
-                    selfAttributeData,
+                    typeInfo,
                     fullName
                 )
                 .ToArray();
 
             var operationOverloadCodeMaker = new OperationOverloadCodeMaker(
-                typeSymbol.Name,
-                typeSymbol.Namespace(),
-                selfAttributeData.GetPropertyDataRecursive<string>(MyAttr.PropertyName.Name)!,
+                typeInfo.Name,
+                typeInfo.Namespace,
+                typeInfo.GetAttr<string>(
+                    SingleValueObjectAttribute.PropertyName.Name
+                )!,
                 WrapType.FullName!
             );
             return SourceTextFormatter.Format(
@@ -261,11 +320,11 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
 
         /// <returns>範囲チェックを行う場合 <see langword="true"/> </returns>
         private bool IsValidateRange(
-            AttributeData selfAttributeData
+            ExtractedTypeInfo typeInfo
         )
         {
-            var settedMinValue = selfAttributeData.GetPropertyDataRecursive<int?>(MyAttr.MinValue.Name).ToString();
-            var settedMaxValue = selfAttributeData.GetPropertyDataRecursive<int?>(MyAttr.MaxValue.Name).ToString();
+            var settedMinValue = typeInfo.GetAttr<int?>(MyAttr.MinValue.Name).ToString();
+            var settedMaxValue = typeInfo.GetAttr<int?>(MyAttr.MaxValue.Name).ToString();
             var defaultMinValue = ToInt32FromIntString(GetMinDefaultValue()).ToString();
             var defaultMaxValue = ToInt32FromIntString(GetMaxDefaultValue()).ToString();
 
@@ -278,13 +337,13 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
 
         /// <returns>安全範囲チェックを行う場合 <see langword="true"/> </returns>
         private bool IsValidateSafetyRange(
-            AttributeData selfAttributeData
+            ExtractedTypeInfo typeInfo
         )
         {
             var settedMinValue =
-                selfAttributeData.GetPropertyDataRecursive<int?>(MyAttr.SafetyMinValue.Name).ToString();
+                typeInfo.GetAttr<int?>(MyAttr.SafetyMinValue.Name).ToString();
             var settedMaxValue =
-                selfAttributeData.GetPropertyDataRecursive<int?>(MyAttr.SafetyMaxValue.Name).ToString();
+                typeInfo.GetAttr<int?>(MyAttr.SafetyMaxValue.Name).ToString();
             var defaultMinValue = ToInt32FromIntString(GetSafetyMinDefaultValue()).ToString();
             var defaultMaxValue = ToInt32FromIntString(GetSafetyMaxDefaultValue()).ToString();
 
@@ -297,11 +356,11 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
 
         /// <returns>加減算可能な右項型の一覧</returns>
         private static IEnumerable<string> AddAndSubtractableTypes(
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             string fullName
         )
             => OperationRightTypes(
-                selfAttributeData,
+                typeInfo,
                 fullName,
                 IntegralNumericOperation.CanAddAndSubtract,
                 MyAttr.AddAndSubtractTypes.Name
@@ -309,11 +368,11 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
 
         /// <returns>乗除算可能な右項型の一覧</returns>
         private static IEnumerable<string> MultipleAndDividableTypes(
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             string fullName
         )
             => OperationRightTypes(
-                selfAttributeData,
+                typeInfo,
                 fullName,
                 IntegralNumericOperation.CanMultipleAndDivide,
                 MyAttr.MultipleAndDivideOtherTypes.Name
@@ -321,11 +380,11 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
 
         /// <returns>比較可能な右項型の一覧</returns>
         private static IEnumerable<string> ComparableTypes(
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             string fullName
         )
             => OperationRightTypes(
-                selfAttributeData,
+                typeInfo,
                 fullName,
                 IntegralNumericOperation.CanCompare,
                 MyAttr.CompareOtherTypes.Name
@@ -333,16 +392,16 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
 
         /// <returns>演算可能な右項型の一覧</returns>
         private static IEnumerable<string> OperationRightTypes(
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             string fullName,
             Func<string, bool> funcOperateSameType,
             string getTypesPropertyName
         )
         {
             var operateSameType = funcOperateSameType(
-                (selfAttributeData.GetPropertyDataRecursive<int?>(MyAttr.Operations.Name) ?? 0).ToString()
+                (typeInfo.GetAttr<int?>(MyAttr.Operations.Name) ?? 0).ToString()
             );
-            var typedConstantList = selfAttributeData.GetArrayPropertyDataRecursive(getTypesPropertyName);
+            var typedConstantList = typeInfo.GetAttrArray(getTypesPropertyName);
             if (!operateSameType && (typedConstantList is null || typedConstantList.Length == 0))
                 return Array.Empty<string>();
 

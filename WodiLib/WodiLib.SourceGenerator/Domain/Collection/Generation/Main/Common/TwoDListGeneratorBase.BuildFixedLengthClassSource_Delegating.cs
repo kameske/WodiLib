@@ -30,6 +30,15 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                 $"/// <summary>",
                 $"/// {__}【容量固定】{modelInfo.Description}",
                 $"/// </summary>",
+                SourceTextFormatter.If(
+                    modelInfo.ClassRemarks != "",
+                    new[]
+                    {
+                        $"/// <remarks>",
+                        $"/// {__}{modelInfo.ClassRemarks}",
+                        $"/// </remarks>",
+                    }
+                ),
                 $"{modelInfo.Accessibility} {modelInfo.AbstractKeyword}partial class {modelInfo.FixedLengthListInfo.FixedLengthListClassName} : ModelBase,",
                 $"{__}{modelInfo.SettingsInterfaceInfo.SettingsInterfaceNameWithoutIOKeyword},",
                 $"{__}IEnumerable<{modelInfo.FixedLengthRowType}>,",

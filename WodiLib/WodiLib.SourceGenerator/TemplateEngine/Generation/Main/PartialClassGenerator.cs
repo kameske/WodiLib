@@ -7,11 +7,10 @@
 // ========================================
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using WodiLib.SourceGenerator.Core;
-using WodiLib.SourceGenerator.Core.Extensions;
+using WodiLib.SourceGenerator.Core.Dtos;
 using WodiLib.SourceGenerator.Core.SourceAddables.PostInitialize;
 using WodiLib.SourceGenerator.Core.SourceBuilder;
 using WodiLib.SourceGenerator.Core.Templates.FromAttribute;
@@ -24,16 +23,20 @@ namespace WodiLib.SourceGenerator.TemplateEngine.Generation.Main
     {
         public override InitializeAttributeSourceAddable TargetAttribute => TemplateContextAttribute.Instance;
 
+        public override IReadOnlyList<AttributePropertySpec> AttributePropertySpecs { get; } =
+            new[]
+            {
+                AttributePropertySpec.Simple<string>(TemplateContextAttribute.ClassBodyTemplateLiteral.Name),
+                AttributePropertySpec.Array(TemplateContextAttribute.Args.Name),
+            };
+
         private protected override SourceFormatTargetBlock GenerateTypeDefinitionSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
-            var className = source.Name;
-            var accessibility = AccessibilityConverter.ConvertSourceText(source.DeclaredAccessibility);
+            var className = typeInfo.Name;
+            var accessibility = typeInfo.AccessibilityText;
 
             return SourceTextFormatter.Format(
                 "",
@@ -43,7 +46,7 @@ namespace WodiLib.SourceGenerator.TemplateEngine.Generation.Main
                 },
                 SourceTextFormatter.Format(
                     $"{__}",
-                    ReplaceClassBodyTemplateLiteral(selfAttributeData)
+                    ReplaceClassBodyTemplateLiteral(typeInfo)
                 ),
                 new[]
                 {
@@ -52,14 +55,12 @@ namespace WodiLib.SourceGenerator.TemplateEngine.Generation.Main
             );
         }
 
-        private static string[] ReplaceClassBodyTemplateLiteral(AttributeData selfAttributeData)
+        private static string[] ReplaceClassBodyTemplateLiteral(ExtractedTypeInfo typeInfo)
         {
-            var templateLiteral =
-                selfAttributeData.GetPropertyData<string>(TemplateContextAttribute.ClassBodyTemplateLiteral.Name)!;
-            var args = selfAttributeData.GetArrayPropertyData(TemplateContextAttribute.Args.Name)
+            var templateLiteral = typeInfo.GetAttr<string>(TemplateContextAttribute.ClassBodyTemplateLiteral.Name)!;
+            var args = typeInfo.GetAttrArray(TemplateContextAttribute.Args.Name)
                        ?? Array.Empty<string>();
 
-            // テンプレート文字列を順次置換
             var result = args.Aggregate(
                 templateLiteral,
                 (current, kv) =>
@@ -72,7 +73,6 @@ namespace WodiLib.SourceGenerator.TemplateEngine.Generation.Main
                 }
             );
 
-            // 改行コードで分割して返却
             return result.Split('\n');
         }
 

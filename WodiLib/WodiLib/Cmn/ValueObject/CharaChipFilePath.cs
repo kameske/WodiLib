@@ -45,11 +45,5 @@ namespace WodiLib.Cmn
         /// <returns>演算結果</returns>
         public static FilePath operator +(CharaChipFilePath left, CharaChipFilePath right)
             => new CharaChipFilePath(left.RawValue + right.RawValue);
-
-        /// <inheritdoc/>
-        public override string ToString()
-        {
-            return RawValue;
-        }
     }
 }

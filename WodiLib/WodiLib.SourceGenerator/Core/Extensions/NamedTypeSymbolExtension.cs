@@ -193,5 +193,20 @@ namespace WodiLib.SourceGenerator.Core.Extensions
 
             return false;
         }
+
+        /// <summary>
+        ///     Enum 型から、指定された値に対応するメンバー名を取得する
+        /// </summary>
+        /// <param name="enumType">Enum 型</param>
+        /// <param name="value">Enum の値</param>
+        /// <returns>メンバー名（見つからない場合は null）</returns>
+        public static string? GetEnumMemberName(this INamedTypeSymbol? enumType, object? value)
+        {
+            return enumType?.GetMembers()
+                .OfType<IFieldSymbol>()
+                .Where(f => f.IsConst && f.ConstantValue?.Equals(value) == true)
+                .Select(f => f.Name)
+                .FirstOrDefault();
+        }
     }
 }

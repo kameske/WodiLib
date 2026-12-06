@@ -32,7 +32,7 @@ namespace WodiLib.Database
         )]
         public DatabaseNamedDataTable DataTable
         {
-            get => dataTable;
+            [Pure] get => dataTable;
             set
             {
                 ThrowHelper.ValidatePropertyNotNull(value is null, nameof(DataTable));

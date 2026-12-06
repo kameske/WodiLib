@@ -91,7 +91,7 @@ namespace WodiLib.Database
                 }
                 else
                 {
-                    throw new JsonException($"予期しないプロパティです。(プロパティ名: {currentProperty})");
+                    throw new JsonException(ErrorMessage.JsonUnexpectedProperty(currentProperty));
                 }
             }
 

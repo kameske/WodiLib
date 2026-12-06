@@ -10,7 +10,7 @@ namespace WodiLib.Test.IO
     [TestFixture]
     public class CommonFileIOTest
     {
-        private static Logger logger;
+        private static Logger logger = null!;
 
         [SetUp]
         public static void Setup()
@@ -38,7 +38,8 @@ namespace WodiLib.Test.IO
             var outputFileName = $"Output{inputFileName}";
 
             var reader = new CommonFileReader(
-                $@"{CommonFileTestItemGenerator.TestWorkRootDir}\{inputFileName}");
+                $@"{CommonFileTestItemGenerator.TestWorkRootDir}\{inputFileName}"
+            );
             var isSuccessRead = false;
             CommonFileData data = null;
             try
@@ -54,7 +55,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessRead);
 
             var writer = new CommonFileWriter(
-                $@"{CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"{CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
             var isSuccessWrite = false;
             try
             {
@@ -69,7 +71,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessWrite);
 
             Console.WriteLine(
-                $@"Written FilePath : {CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"Written FilePath : {CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
         }
 
         [Test]
@@ -95,7 +98,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessRead);
 
             var writer = new CommonFileWriter(
-                $@"{CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"{CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
             var isSuccessWrite = false;
             try
             {
@@ -110,7 +114,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessWrite);
 
             Console.WriteLine(
-                $@"Written FilePath : {CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"Written FilePath : {CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
         }
 
         [TestCase("Common005to006_コモンイベント005.common")]
@@ -136,7 +141,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessRead);
 
             var writer = new CommonFileWriter(
-                $@"{CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"{CommonEventDataFileTestItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
             var isSuccessWrite = false;
 
             try

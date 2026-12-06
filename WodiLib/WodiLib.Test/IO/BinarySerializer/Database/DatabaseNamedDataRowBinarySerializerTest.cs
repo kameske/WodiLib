@@ -43,7 +43,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
             );
 
             staticFunctionTestHelper.StaticFuncSuccess(
-                execFunc: () => DatabaseNamedDataRowBinarySerializer.SerializeValuesDividedType(src)
+                execFunc: () => src.SerializeValuesDividedType()
             );
 
             // 取得した結果の正しさは IO 名前空間の Read/Write テストで検証する

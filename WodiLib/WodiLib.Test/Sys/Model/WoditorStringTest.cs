@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using NUnit.Framework;
 using WodiLib.Sys;
@@ -28,7 +27,8 @@ namespace WodiLib.Test.Sys
                     0x57, 0x6f, 0x6c, 0x66, 0x0d, 0x0a, 0x52, 0x50, 0x47, 0x0d, 0x0a, 0x45, 0x64, 0x69, 0x74, 0x6f,
                     0x72, 0x00,
                 },
-                $"Wolf{Environment.NewLine}RPG{Environment.NewLine}Editor", 0,
+                // バイト列の改行コード（CRLF）がそのまま保持されること（実行環境の改行コードには依存しない）
+                "Wolf\r\nRPG\r\nEditor", 0,
             },
             new object[]
             {

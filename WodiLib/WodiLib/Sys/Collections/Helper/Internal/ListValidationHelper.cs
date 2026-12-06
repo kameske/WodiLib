@@ -135,7 +135,7 @@ namespace WodiLib.Sys.Collections
             ThrowHelper.ValidateArgumentNotMatch(
                 count != capacity,
                 $"{itemName}",
-                $"現在の${itemName}({capacity})"
+                $"現在の{itemName}({capacity})"
             );
         }
     }

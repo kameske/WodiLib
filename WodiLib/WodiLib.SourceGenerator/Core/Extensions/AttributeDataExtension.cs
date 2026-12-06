@@ -160,6 +160,39 @@ namespace WodiLib.SourceGenerator.Core.Extensions
         }
 
         /// <summary>
+        ///     属性を文字列表現に変換する
+        /// </summary>
+        internal static string ConvertAttributeToString(this AttributeData attr)
+        {
+            var attrName = attr.AttributeClass?.Name;
+
+            return attrName switch
+            {
+                "EditorBrowsableAttribute" => attr.ConvertEditorBrowsableAttribute(),
+                "PureAttribute" => "[System.Diagnostics.Contracts.Pure]",
+                _ => "",
+            };
+        }
+
+        /// <summary>
+        ///     EditorBrowsable属性を文字列表現に変換する
+        /// </summary>
+        internal static string ConvertEditorBrowsableAttribute(this AttributeData attr)
+        {
+            if (attr.ConstructorArguments.Length == 0) return "";
+
+            var typedConstant = attr.ConstructorArguments[0];
+            var enumValue = typedConstant.Value;
+            var enumType = typedConstant.Type as INamedTypeSymbol;
+
+            var enumMemberName = enumType.GetEnumMemberName(enumValue);
+            if (string.IsNullOrEmpty(enumMemberName)) return "";
+
+            return
+                $"[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.{enumMemberName})]";
+        }
+
+        /// <summary>
         ///     引数で指定された属性プロパティ値を取得する。
         /// </summary>
         /// <param name="src">取得対象</param>

@@ -6,6 +6,7 @@
 // see LICENSE file
 // ========================================
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -45,7 +46,20 @@ namespace WodiLib.Sys
 
         internal static IntOrStrType FromId(string id)
         {
-            return AllItems.First(x => x.Id.Equals(id));
+            ThrowHelper.ValidateArgumentNotNull(id is null, nameof(id));
+
+            try
+            {
+                return AllItems.First(x => x.Id.Equals(id));
+            }
+            catch
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(id),
+                    id,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(IntOrStrType), "ID")
+                );
+            }
         }
     }
 }

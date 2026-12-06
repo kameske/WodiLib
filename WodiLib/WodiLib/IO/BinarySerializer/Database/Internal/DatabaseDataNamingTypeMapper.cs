@@ -25,7 +25,7 @@ namespace WodiLib.IO
         /// <returns>
         ///     <see cref="DatabaseDataNamingType"/>
         /// </returns>
-        /// <exception cref="ArgumentException">存在しない値の場合。</exception>
+        /// <exception cref="ArgumentOutOfRangeException">存在しない値の場合。</exception>
         public static DatabaseDataNamingType FromSettingsValue(int value)
         {
             if ($"{value}".Length == 5)
@@ -39,13 +39,13 @@ namespace WodiLib.IO
                 catch
                 {
                     // DB種別が取得できない場合は適切な値ではない
-                    throw CreateArgumentExceptionBecauseSettingsValueNotFound(value);
+                    throw CreateArgumentOutOfRangeExceptionBecauseSettingsValueNotFound(value);
                 }
 
             if (value == -1)
             {
                 // 便宜上 "-1" を定義しているが、設定値 = -1 は取得させない
-                throw CreateArgumentExceptionBecauseSettingsValueNotFound(value);
+                throw CreateArgumentOutOfRangeExceptionBecauseSettingsValueNotFound(value);
             }
 
             try
@@ -54,13 +54,19 @@ namespace WodiLib.IO
             }
             catch
             {
-                throw CreateArgumentExceptionBecauseSettingsValueNotFound(value);
+                throw CreateArgumentOutOfRangeExceptionBecauseSettingsValueNotFound(value);
             }
         }
 
-        private static ArgumentException CreateArgumentExceptionBecauseSettingsValueNotFound(int value)
+        private static ArgumentOutOfRangeException CreateArgumentOutOfRangeExceptionBecauseSettingsValueNotFound(
+            int value
+        )
         {
-            return new ArgumentException($"{nameof(DatabaseDataNamingType)}の取得に失敗しました。条件値：{value}");
+            return new ArgumentOutOfRangeException(
+                nameof(value),
+                value,
+                ErrorMessage.InappropriateEnumSearchValue(nameof(DatabaseDataNamingType), "設定値")
+            );
         }
     }
 }

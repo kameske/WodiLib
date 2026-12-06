@@ -22,10 +22,10 @@ namespace WodiLib.Test.Database.Enum
         [Test]
         public static void ConstValueTest_Id()
         {
-            Assert.AreEqual(DatabaseFieldSpecialSettingType.Normal.Id, "Normal");
-            Assert.AreEqual(DatabaseFieldSpecialSettingType.LoadFile.Id, "LoadFile");
-            Assert.AreEqual(DatabaseFieldSpecialSettingType.ReferDatabase.Id, "ReferDatabase");
-            Assert.AreEqual(DatabaseFieldSpecialSettingType.Manual.Id, "Manual");
+            Assert.AreEqual("Normal", DatabaseFieldSpecialSettingType.Normal.Id);
+            Assert.AreEqual("LoadFile", DatabaseFieldSpecialSettingType.LoadFile.Id);
+            Assert.AreEqual("ReferDatabase", DatabaseFieldSpecialSettingType.ReferDatabase.Id);
+            Assert.AreEqual("Manual", DatabaseFieldSpecialSettingType.Manual.Id);
         }
 
         /// <summary>
@@ -34,10 +34,10 @@ namespace WodiLib.Test.Database.Enum
         [Test]
         public static void ConstValueTest_Code()
         {
-            Assert.AreEqual(DatabaseFieldSpecialSettingType.Normal.Code, 0);
-            Assert.AreEqual(DatabaseFieldSpecialSettingType.LoadFile.Code, 1);
-            Assert.AreEqual(DatabaseFieldSpecialSettingType.ReferDatabase.Code, 2);
-            Assert.AreEqual(DatabaseFieldSpecialSettingType.Manual.Code, 3);
+            Assert.AreEqual(0, DatabaseFieldSpecialSettingType.Normal.Code);
+            Assert.AreEqual(1, DatabaseFieldSpecialSettingType.LoadFile.Code);
+            Assert.AreEqual(2, DatabaseFieldSpecialSettingType.ReferDatabase.Code);
+            Assert.AreEqual(3, DatabaseFieldSpecialSettingType.Manual.Code);
         }
 
         #endregion
@@ -75,7 +75,7 @@ namespace WodiLib.Test.Database.Enum
         {
             staticFunctionTestHelper.StaticFuncFailure(
                 execFunc: () => DatabaseFieldSpecialSettingType.FromByte(4),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentOutOfRangeException))
             );
         }
 

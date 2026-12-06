@@ -22,10 +22,10 @@ namespace WodiLib.Test.Database.Enum
         [Test]
         public static void ConstValueTest_Id()
         {
-            Assert.AreEqual(DatabaseDataNamingType.Manual.Id, "Manual");
-            Assert.AreEqual(DatabaseDataNamingType.FirstStringData.Id, "FirstStringData");
-            Assert.AreEqual(DatabaseDataNamingType.EqualBefore.Id, "EqualBefore");
-            Assert.AreEqual(DatabaseDataNamingType.DesignatedType.Id, "DesignatedType");
+            Assert.AreEqual("Manual", DatabaseDataNamingType.Manual.Id);
+            Assert.AreEqual("FirstStringData", DatabaseDataNamingType.FirstStringData.Id);
+            Assert.AreEqual("EqualBefore", DatabaseDataNamingType.EqualBefore.Id);
+            Assert.AreEqual("DesignatedType", DatabaseDataNamingType.DesignatedType.Id);
         }
 
         /// <summary>
@@ -34,10 +34,10 @@ namespace WodiLib.Test.Database.Enum
         [Test]
         public static void ConstValueTest_Code()
         {
-            Assert.AreEqual(DatabaseDataNamingType.Manual.Code, 0);
-            Assert.AreEqual(DatabaseDataNamingType.FirstStringData.Code, 1);
-            Assert.AreEqual(DatabaseDataNamingType.EqualBefore.Code, 2);
-            Assert.AreEqual(DatabaseDataNamingType.DesignatedType.Code, -1);
+            Assert.AreEqual(0, DatabaseDataNamingType.Manual.Code);
+            Assert.AreEqual(1, DatabaseDataNamingType.FirstStringData.Code);
+            Assert.AreEqual(2, DatabaseDataNamingType.EqualBefore.Code);
+            Assert.AreEqual(-1, DatabaseDataNamingType.DesignatedType.Code);
         }
 
         #endregion
@@ -46,7 +46,7 @@ namespace WodiLib.Test.Database.Enum
 
         #region FromCode
 
-        private static readonly object[][] FromCodeTest_Success_TestCaseSource = new[]
+        private static readonly object[][] FromCodeTest_Success_TestCaseSource =
         {
             // [code, expected]
             new object[] { 0, DatabaseDataNamingType.Manual },
@@ -76,7 +76,7 @@ namespace WodiLib.Test.Database.Enum
         {
             staticFunctionTestHelper.StaticFuncFailure(
                 execFunc: () => DatabaseDataNamingType.FromCode(3),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentOutOfRangeException))
             );
         }
 

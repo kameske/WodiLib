@@ -6,9 +6,8 @@
 // see LICENSE file
 // ========================================
 
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using WodiLib.SourceGenerator.Core;
+using WodiLib.SourceGenerator.Core.Dtos;
 using WodiLib.SourceGenerator.Core.SourceAddables.PostInitialize;
 using WodiLib.SourceGenerator.Core.SourceBuilder;
 using WodiLib.SourceGenerator.Core.Templates.FromAttribute;
@@ -22,10 +21,7 @@ namespace WodiLib.SourceGenerator.Domain.JsonConverter.Generation.Main
         public override InitializeAttributeSourceAddable TargetAttribute => TypeSafeEnumJsonConvertAttribute.Instance;
 
         private protected override SourceFormatTargetBlock GenerateTImportUsingSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
@@ -42,22 +38,14 @@ namespace WodiLib.SourceGenerator.Domain.JsonConverter.Generation.Main
         }
 
         private protected override SourceFormatTargetBlock GenerateTypeDefinitionSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
-            var accessibility = AccessibilityConverter.ConvertSourceText(source.DeclaredAccessibility);
-            var typeSafeEnumClassName = source.Name;
+            var accessibility = typeInfo.AccessibilityText;
+            var typeSafeEnumClassName = typeInfo.Name;
             var converterClassName = $"{typeSafeEnumClassName}JsonConverter";
-
-            var classOrRecordOrStruct = source.IsRecord
-                ? "record"
-                : source.TypeKind == TypeKind.Class
-                    ? "class"
-                    : "struct";
+            var classOrRecordOrStruct = typeInfo.ClassOrRecordOrStruct;
 
             return SourceTextFormatter.Format(
                 "",

@@ -249,7 +249,7 @@ namespace WodiLib.Test.Tools
 
             var comparer = new SequenceEqualEqualityHelper<TSource>(predicate);
 
-            return Enumerable.SequenceEqual(source, others, comparer);
+            return source.SequenceEqual(others, comparer);
         }
 
         /// <summary>

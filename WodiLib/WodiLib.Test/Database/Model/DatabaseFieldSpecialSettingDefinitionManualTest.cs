@@ -407,7 +407,10 @@ namespace WodiLib.Test.Database.Model
                 factory: () => new DatabaseFieldSpecialSettingDefinitionManual(
                     CreateSettingsDto(nullProperty: nullProperty)
                 ),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentException),
+                    ErrorMessage.NotNull($"settings.{nullProperty}")
+                )
             );
         }
 
@@ -930,6 +933,7 @@ namespace WodiLib.Test.Database.Model
         )
         {
             // @formatter:off
+ // ReSharper disable RedundantTernaryExpression
             return new DatabaseFieldSpecialSettingDefinitionManualSettings
             {
                 InitValue = (nullProperty == nameof(DatabaseFieldSpecialSettingDefinitionManualSettings.InitValue), replaceProperty == nameof(DatabaseFieldSpecialSettingDefinitionManualSettings.InitValue)) switch
@@ -947,6 +951,7 @@ namespace WodiLib.Test.Database.Model
                     (  true,  _    ) => null!,
                 },
             };
+ // ReSharper restore RedundantTernaryExpression
             // @formatter:on
         }
 

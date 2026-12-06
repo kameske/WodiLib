@@ -7,10 +7,10 @@
 // ========================================
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using WodiLib.SourceGenerator.Core;
+using WodiLib.SourceGenerator.Core.Dtos;
 using WodiLib.SourceGenerator.Core.Extensions;
 using WodiLib.SourceGenerator.Core.SourceBuilder;
 using WodiLib.SourceGenerator.Core.Templates.FromAttribute;
@@ -33,42 +33,66 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
         private protected abstract Type WrapType { get; }
 
         /// <inheritdoc/>
+        public override IReadOnlyList<AttributePropertySpec> AttributePropertySpecs { get; }
+            = new[]
+            {
+                AttributePropertySpec.Recursive<string>(MyAttr.PropertyName.Name),
+                AttributePropertySpec.Recursive<int?>(MyAttr.CastType.Name),
+                AttributePropertySpec.Recursive<bool?>(MyAttr.ImplementEquatable.Name),
+                AttributePropertySpec.Recursive<bool?>(MyAttr.OverrideBasicMethods.Name),
+                AttributePropertySpec.Recursive<bool?>(MyAttr.IsComparable.Name),
+            };
+
+        /// <inheritdoc/>
+        public override IReadOnlyList<PreComputedFlag> PreComputedFlags { get; }
+            = new[]
+            {
+                new PreComputedFlag(
+                    "Parent_PropertyName",
+                    (_, attrData) =>
+                        attrData.GetParentPropertyDataRecursive<string?>(MyAttr.PropertyName.Name)
+                ),
+                new PreComputedFlag(
+                    "ParentIsImplementComparable",
+                    (typeSymbol, _) =>
+                    {
+                        if (!typeSymbol.IsExtended()) return false;
+                        var baseType = typeSymbol.BaseType!;
+                        return baseType.AllInterfaces.Any(x =>
+                            x.ToDisplayString() == "System.IComparable"
+                            || x.OriginalDefinition.ToDisplayString() == "System.IComparable<T>"
+                        );
+                    }
+                ),
+            };
+
+        /// <inheritdoc/>
         private protected sealed override SourceFormatTargetBlock GenerateTypeDefinitionSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
-            var thisTypeName = source.ClassName();
-            var accessibility = AccessibilityConverter.ConvertSourceText(source.DeclaredAccessibility);
-            var isExtended = source.IsExtended();
+            var thisTypeName = typeInfo.ClassName;
+            var accessibility = typeInfo.AccessibilityText;
+            var isExtended = typeInfo.IsExtended;
 
-            var propertyName = selfAttributeData.GetPropertyDataRecursive<string>(MyAttr.PropertyName.Name);
-            var castType = selfAttributeData.GetPropertyDataRecursive<int?>(MyAttr.CastType.Name).ToString();
+            var propertyName = typeInfo.GetAttr<string>(MyAttr.PropertyName.Name);
+            var castType = typeInfo.GetAttr<int?>(MyAttr.CastType.Name).ToString();
 
             var implInterfaces = GetImplementInterfaceSentence(
                 thisTypeName,
-                semanticModel,
-                typeDecl,
-                source,
-                selfAttributeData,
+                typeInfo,
                 logger
             );
             var canOperation = CastType.CanOperation(castType);
             var castOperation = CastType.ToSourceText(castType);
 
-            var classOrRecordOrStruct = source.IsRecord
-                ? "record"
-                : source.TypeKind == TypeKind.Class
-                    ? "class"
-                    : "struct";
+            var classOrRecordOrStruct = typeInfo.ClassOrRecordOrStruct;
 
-            var sourceCustomizer = GetSourceCustomizer(source);
+            var sourceCustomizer = GetSourceCustomizer(typeInfo);
 
             var parentPropertyName =
-                selfAttributeData.GetParentPropertyDataRecursive<string?>(MyAttr.PropertyName.Name);
+                typeInfo.GetAttr<string?>("Parent_PropertyName");
             var newModifierRawValue = isExtended
                 ? "new "
                 : "";
@@ -88,10 +112,7 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                 SourceTextFormatter.Format(
                         IndentSpace,
                         SourceFormatTargetsPublicStaticProperties(
-                            semanticModel,
-                            typeDecl,
-                            source,
-                            selfAttributeData,
+                            typeInfo,
                             logger
                         ),
                         new[]
@@ -105,10 +126,7 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                             $"/// {Tag.Param("value", "設定値")}",
                         },
                         SourceFormatTargetsConstructorException(
-                            semanticModel,
-                            typeDecl,
-                            source,
-                            selfAttributeData,
+                            typeInfo,
                             logger
                         ),
                         new SourceFormatTarget[]
@@ -120,10 +138,7 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                         SourceTextFormatter.Format(
                             IndentSpace,
                             SourceFormatTargetsConstructorBody(
-                                semanticModel,
-                                typeDecl,
-                                source,
-                                selfAttributeData,
+                                typeInfo,
                                 logger
                             )
                         ),
@@ -133,7 +148,7 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                             SourceFormatTarget.Empty,
                         },
                         SourceTextFormatter.If(
-                            IsOverrideBasicMethods(semanticModel, typeDecl, source, selfAttributeData, logger),
+                            IsOverrideBasicMethods(typeInfo, logger),
                             new[]
                             {
                                 $"/// {Tag.InheritDoc()}",
@@ -141,11 +156,7 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                                 SourceFormatTarget.Empty,
                                 $"/// {Tag.InheritDoc()}",
                                 sourceCustomizer.SourceFormatTargetEqualsObject(
-                                    semanticModel,
-                                    typeDecl,
-                                    source,
-                                    selfAttributeData,
-                                    logger
+                                    typeInfo
                                 ),
                                 SourceFormatTarget.Empty,
                                 $"/// {Tag.InheritDoc()}",
@@ -154,16 +165,12 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                             }
                         ),
                         SourceTextFormatter.If(
-                            IsImplementEquatable(semanticModel, typeDecl, source, selfAttributeData, logger),
+                            IsImplementEquatable(typeInfo, logger),
                             new[]
                             {
                                 $"/// {Tag.InheritDoc("System.IEquatable{T}.Equals(T)")}",
                                 sourceCustomizer.SourceFormatTargetEqualsOther(
-                                    semanticModel,
-                                    typeDecl,
-                                    source,
-                                    selfAttributeData,
-                                    logger
+                                    typeInfo
                                 ),
                                 SourceFormatTarget.Empty,
                                 $"/// {Tag.Summary("== 演算子")}",
@@ -180,14 +187,11 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                             }
                         ),
                         SourceTextFormatter.If(
-                            IsImplementFormattable(semanticModel, typeDecl, source, selfAttributeData, logger),
+                            IsImplementFormattable(typeInfo, logger),
                             () =>
                             {
                                 var needNewModifier = ParentIsImplementFormattable(
-                                    semanticModel,
-                                    typeDecl,
-                                    source,
-                                    selfAttributeData,
+                                    typeInfo,
                                     logger
                                 );
                                 var newModifierStr = needNewModifier
@@ -209,7 +213,7 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                             }
                         ),
                         SourceTextFormatter.If(
-                            IsImplementComparable(semanticModel, typeDecl, source, selfAttributeData, logger),
+                            IsImplementComparable(typeInfo, logger),
                             () =>
                             {
                                 return new[]
@@ -225,14 +229,14 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                             new[]
                             {
                                 ($"/// {Tag.Summary($"{WrapType} から {thisTypeName} への {CastType.ToDocumentText(castType)}な型変換")}",
-                                    !source.IsAbstract),
-                                ($"/// {Tag.Param("value", "変換対象")}", !source.IsAbstract),
-                                ($"/// {Tag.Returns("変換結果")}", !source.IsAbstract),
+                                    !typeInfo.IsAbstract),
+                                ($"/// {Tag.Param("value", "変換対象")}", !typeInfo.IsAbstract),
+                                ($"/// {Tag.Returns("変換結果")}", !typeInfo.IsAbstract),
                                 ($@"[return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(""value"")]",
-                                    !source.IsAbstract),
+                                    !typeInfo.IsAbstract),
                                 ($"public static {castOperation} operator {thisTypeName}?({WrapType}? value) => value is null ? null : new {thisTypeName}(({WrapType}) value);",
-                                    !source.IsAbstract),
-                                ($"", !source.IsAbstract),
+                                    !typeInfo.IsAbstract),
+                                ($"", !typeInfo.IsAbstract),
                                 $"/// {Tag.Summary($"{thisTypeName} から {WrapType} への {CastType.ToDocumentText(castType)}な型変換")}",
                                 $"/// {Tag.Param("value", "変換対象")}",
                                 $"/// {Tag.Returns("変換結果")}",
@@ -247,12 +251,12 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                             new[]
                             {
                                 ($"/// {Tag.Summary($"{WrapType} から {thisTypeName} への {CastType.ToDocumentText(castType)}な型変換")}",
-                                    !source.IsAbstract),
-                                ($"/// {Tag.Param("value", "変換対象")}", !source.IsAbstract),
-                                ($"/// {Tag.Returns("変換結果")}", !source.IsAbstract),
+                                    !typeInfo.IsAbstract),
+                                ($"/// {Tag.Param("value", "変換対象")}", !typeInfo.IsAbstract),
+                                ($"/// {Tag.Returns("変換結果")}", !typeInfo.IsAbstract),
                                 ($"public static {castOperation} operator {thisTypeName}({WrapType} value) => new {thisTypeName}(value);",
-                                    !source.IsAbstract),
-                                ($"", !source.IsAbstract),
+                                    !typeInfo.IsAbstract),
+                                ($"", !typeInfo.IsAbstract),
                                 $"/// {Tag.Summary($"{thisTypeName} から {WrapType} への {CastType.ToDocumentText(castType)}な型変換")}",
                                 $"/// {Tag.Param("value", "変換対象")}",
                                 $"/// {Tag.Returns("変換結果")}",
@@ -260,7 +264,7 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
                                 SourceFormatTarget.Empty,
                             }
                         ),
-                        SourceFormatTargetsExtendBody(semanticModel, typeDecl, source, selfAttributeData, logger)
+                        SourceFormatTargetsExtendBody(typeInfo, logger)
                     )
                     .TrimLastEmptyLine(),
                 new SourceFormatTarget[]
@@ -275,24 +279,18 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
         /// </summary>
         /// <returns><see cref="IEquatable{T}"/> を実装する場合 <see langword="true"/></returns>
         private protected virtual bool IsImplementEquatable(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
-            => !source.IsRecord
-               && (selfAttributeData.GetPropertyDataRecursive<bool?>(MyAttr.ImplementEquatable.Name)! ?? false);
+            => !typeInfo.IsRecord
+               && (typeInfo.GetAttr<bool?>(MyAttr.ImplementEquatable.Name)! ?? false);
 
         /// <summary>
         ///     <see cref="IFormattable"/> 実装可否
         /// </summary>
         /// <returns><see cref="IFormattable"/> を実装する場合 <see langword="true"/></returns>
         private protected abstract bool IsImplementFormattable(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         );
 
@@ -300,10 +298,7 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
         ///     親クラスが <see cref="IFormattable"/> を継承しているかどうかを返す。
         /// </summary>
         private protected abstract bool ParentIsImplementFormattable(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         );
 
@@ -312,36 +307,20 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
         /// </summary>
         /// <returns><see cref="IComparable{T}"/> を実装する場合 <see langword="true"/></returns>
         private protected virtual bool IsImplementComparable(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
-            => selfAttributeData.GetPropertyDataRecursive<bool?>(MyAttr.IsComparable.Name) ?? false;
+            => typeInfo.GetAttr<bool?>(MyAttr.IsComparable.Name) ?? false;
 
         /// <summary>
         ///     親クラスが <see cref="IComparable{T}"/> を継承しているかどうかを返す。
         /// </summary>
         private protected virtual bool ParentIsImplementComparable(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
-            if (!source.IsExtended())
-            {
-                return false;
-            }
-
-            // 親クラスが IComparable を継承しているかどうかを調べる。
-            var baseType = source.BaseType!;
-            return baseType.AllInterfaces.Any(x =>
-                x.ToDisplayString() == "System.IComparable"
-                || x.OriginalDefinition.ToDisplayString() == "System.IComparable<T>"
-            );
+            return typeInfo.GetAttr<bool>("ParentIsImplementComparable");
         }
 
         /// <summary>
@@ -349,10 +328,7 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
         /// </summary>
         /// <returns>コード文字列情報</returns>
         private protected abstract SourceFormatTargetBlock SourceFormatTargetsConstructorException(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         );
 
@@ -361,10 +337,7 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
         /// </summary>
         /// <returns>コード文字列情報</returns>
         private protected abstract SourceFormatTargetBlock SourceFormatTargetsConstructorBody(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         );
 
@@ -373,24 +346,18 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
         /// </summary>
         /// <returns><see cref="object"/> の基本メソッドを継承する場合 <see langword="true"/></returns>
         private protected virtual bool IsOverrideBasicMethods(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
-            => !source.IsRecord
-               && (selfAttributeData.GetPropertyDataRecursive<bool?>(MyAttr.OverrideBasicMethods.Name) ?? false);
+            => !typeInfo.IsRecord
+               && (typeInfo.GetAttr<bool?>(MyAttr.OverrideBasicMethods.Name) ?? false);
 
         /// <summary>
         ///     public static property 定義コード
         /// </summary>
         /// <returns>ソースコード文字列情報</returns>
         private protected virtual SourceFormatTargetBlock SourceFormatTargetsPublicStaticProperties(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
             => Array.Empty<SourceFormatTarget>();
@@ -400,10 +367,7 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
         /// </summary>
         /// <returns>ソースコード文字列情報</returns>
         private protected virtual SourceFormatTargetBlock SourceFormatTargetsExtendBody(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
             => Array.Empty<SourceFormatTarget>();
@@ -413,10 +377,10 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
         /// </summary>
         /// <returns><see cref="ISourceCustomizer"/> インスタンス</returns>
         private static ISourceCustomizer GetSourceCustomizer(
-            INamedTypeSymbol source
+            ExtractedTypeInfo typeInfo
         )
         {
-            if (source.TypeKind == TypeKind.Struct)
+            if (typeInfo.TypeKind == TypeKindValue.Struct)
             {
                 return StructCustomize.Instance;
             }
@@ -430,22 +394,19 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
         /// <returns>ソースコード文字列</returns>
         private string GetImplementInterfaceSentence(
             string className,
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
             return new[]
             {
-                IsImplementEquatable(semanticModel, typeDecl, source, selfAttributeData, logger)
+                IsImplementEquatable(typeInfo, logger)
                     ? $"System.IEquatable<{className}>"
                     : null,
-                IsImplementFormattable(semanticModel, typeDecl, source, selfAttributeData, logger)
+                IsImplementFormattable(typeInfo, logger)
                     ? "System.IFormattable"
                     : null,
-                IsImplementComparable(semanticModel, typeDecl, source, selfAttributeData, logger)
+                IsImplementComparable(typeInfo, logger)
                     ? $"System.IComparable<{className}?>"
                     : null,
             }.JoinWithoutEmpty(",");

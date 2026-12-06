@@ -57,7 +57,7 @@ namespace WodiLib.Database
         public DatabaseProjectTypeList(IDatabaseProjectTypeListSettings settings)
             : this(
                 ValidateInitSettings(settings),
-                BuildSimpleList(settings.Settings),
+                BuildSimpleList,
                 BuildItemFromSettings
             )
         {
@@ -108,12 +108,11 @@ namespace WodiLib.Database
          */
         private protected IWodiLibListValidator<IDatabaseProjectTypeListSettings, IDatabaseProjectTypeSettings>
             BuildValidator(
-                IDatabaseProjectTypeListSettings _,
-                SimpleList<DatabaseProjectType> itemsImpl
+                IDatabaseProjectTypeListSettings _
             )
         {
             return new RestrictedCapacityListValidator<IDatabaseProjectTypeListSettings, IDatabaseProjectTypeSettings>(
-                countGetter: () => itemsImpl.Count,
+                countGetter: () => Count,
                 minCapacityGetter: GetMinCapacity,
                 maxCapacityGetter: GetMaxCapacity
             );

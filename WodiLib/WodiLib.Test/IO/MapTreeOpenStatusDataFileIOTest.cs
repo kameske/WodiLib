@@ -11,7 +11,7 @@ namespace WodiLib.Test.IO
     [TestFixture]
     public class MapTreeOpenStatusDataFileIOTest
     {
-        private static Logger logger;
+        private static Logger logger = null!;
 
         [SetUp]
         public static void Setup()
@@ -43,7 +43,8 @@ namespace WodiLib.Test.IO
 
             var reader =
                 new MapTreeOpenStatusDataFileReader(
-                    $@"{MapTreeOpenStatusDataFileItemGenerator.TestWorkRootDir}\{inputFileName}");
+                    $@"{MapTreeOpenStatusDataFileItemGenerator.TestWorkRootDir}\{inputFileName}"
+                );
             MapTreeOpenStatusData data = null;
             var isSuccessRead = false;
             try
@@ -59,7 +60,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessRead);
 
             var writer = new MapTreeOpenStatusDataFileWriter(
-                $@"{MapTreeOpenStatusDataFileItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"{MapTreeOpenStatusDataFileItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
             var isSuccessWrite = false;
             try
             {
@@ -74,7 +76,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessWrite);
 
             Console.WriteLine(
-                $@"Written FilePath : {MapTreeOpenStatusDataFileItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"Written FilePath : {MapTreeOpenStatusDataFileItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
         }
 
         [Test]
@@ -90,7 +93,8 @@ namespace WodiLib.Test.IO
 
             var reader =
                 new MapTreeOpenStatusDataFileReader(
-                    $@"{MapTreeOpenStatusDataFileItemGenerator.TestWorkRootDir}\{inputFileName}");
+                    $@"{MapTreeOpenStatusDataFileItemGenerator.TestWorkRootDir}\{inputFileName}"
+                );
             MapTreeOpenStatusData data = null;
             var isSuccessRead = false;
             try
@@ -106,7 +110,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessRead);
 
             var writer = new MapTreeOpenStatusDataFileWriter(
-                $@"{MapTreeOpenStatusDataFileItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"{MapTreeOpenStatusDataFileItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
             var isSuccessWrite = false;
             try
             {

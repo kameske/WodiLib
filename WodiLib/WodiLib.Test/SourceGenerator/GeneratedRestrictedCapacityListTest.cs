@@ -210,6 +210,34 @@ namespace WodiLib.Test.SourceGenerator
 
         #endregion
 
+        #region Clear
+
+        /// <summary>
+        ///     Clear を実行すると、要素数が <see cref="StubRestrictedCapacityList.MinCapacity"/> になること。
+        /// </summary>
+        /// <remarks>
+        ///     生成コードが容量の最小値と最大値を取り違えずに渡していることの確認を兼ねる。
+        /// </remarks>
+        [Test]
+        public static void ClearTest_Success()
+        {
+            var instance = new StubRestrictedCapacityList(CreateSettingsDto(length: 3));
+            impureActionTestHelper.ImpureActionSuccess(
+                instance,
+                target => target.Clear(),
+                expectedNotifyProperties: new[]
+                {
+                    nameof(StubRestrictedCapacityList.Count),
+                    "Item[]",
+                },
+                instanceVerifier: new ValueVerifier<StubRestrictedCapacityList>(target =>
+                    Assert.AreEqual(StubRestrictedCapacityList.MinCapacity, target.Count)
+                )
+            );
+        }
+
+        #endregion
+
         #region ItemEquals
 
         #region Settings

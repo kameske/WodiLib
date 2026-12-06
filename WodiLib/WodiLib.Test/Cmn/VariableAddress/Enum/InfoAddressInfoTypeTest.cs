@@ -22,15 +22,15 @@ namespace WodiLib.Test.Cmn.Enum
         [Test]
         public static void ConstValueTest_Id()
         {
-            Assert.AreEqual(InfoAddressInfoType.PositionX.Id, "PositionX");
-            Assert.AreEqual(InfoAddressInfoType.PositionY.Id, "PositionY");
-            Assert.AreEqual(InfoAddressInfoType.PositionXPrecise.Id, "PositionXPrecise");
-            Assert.AreEqual(InfoAddressInfoType.PositionYPrecise.Id, "PositionYPrecise");
-            Assert.AreEqual(InfoAddressInfoType.Height.Id, "Height");
-            Assert.AreEqual(InfoAddressInfoType.ShadowGraphicId.Id, "ShadowGraphicId");
-            Assert.AreEqual(InfoAddressInfoType.Direction.Id, "Direction");
-            Assert.AreEqual(InfoAddressInfoType.CharacterGraphicName.Id, "CharacterGraphicName");
-            Assert.AreEqual(InfoAddressInfoType.Empty.Id, "Empty");
+            Assert.AreEqual("PositionX", InfoAddressInfoType.PositionX.Id);
+            Assert.AreEqual("PositionY", InfoAddressInfoType.PositionY.Id);
+            Assert.AreEqual("PositionXPrecise", InfoAddressInfoType.PositionXPrecise.Id);
+            Assert.AreEqual("PositionYPrecise", InfoAddressInfoType.PositionYPrecise.Id);
+            Assert.AreEqual("Height", InfoAddressInfoType.Height.Id);
+            Assert.AreEqual("ShadowGraphicId", InfoAddressInfoType.ShadowGraphicId.Id);
+            Assert.AreEqual("Direction", InfoAddressInfoType.Direction.Id);
+            Assert.AreEqual("CharacterGraphicName", InfoAddressInfoType.CharacterGraphicName.Id);
+            Assert.AreEqual("Empty", InfoAddressInfoType.Empty.Id);
         }
 
         /// <summary>
@@ -39,15 +39,15 @@ namespace WodiLib.Test.Cmn.Enum
         [Test]
         public static void ConstValueTest_Code()
         {
-            Assert.AreEqual(InfoAddressInfoType.PositionX.Code, 0);
-            Assert.AreEqual(InfoAddressInfoType.PositionY.Code, 1);
-            Assert.AreEqual(InfoAddressInfoType.PositionXPrecise.Code, 2);
-            Assert.AreEqual(InfoAddressInfoType.PositionYPrecise.Code, 3);
-            Assert.AreEqual(InfoAddressInfoType.Height.Code, 4);
-            Assert.AreEqual(InfoAddressInfoType.ShadowGraphicId.Code, 5);
-            Assert.AreEqual(InfoAddressInfoType.Direction.Code, 6);
-            Assert.AreEqual(InfoAddressInfoType.CharacterGraphicName.Code, 9);
-            Assert.AreEqual(InfoAddressInfoType.Empty.Code, 7);
+            Assert.AreEqual(0, InfoAddressInfoType.PositionX.Code);
+            Assert.AreEqual(1, InfoAddressInfoType.PositionY.Code);
+            Assert.AreEqual(2, InfoAddressInfoType.PositionXPrecise.Code);
+            Assert.AreEqual(3, InfoAddressInfoType.PositionYPrecise.Code);
+            Assert.AreEqual(4, InfoAddressInfoType.Height.Code);
+            Assert.AreEqual(5, InfoAddressInfoType.ShadowGraphicId.Code);
+            Assert.AreEqual(6, InfoAddressInfoType.Direction.Code);
+            Assert.AreEqual(9, InfoAddressInfoType.CharacterGraphicName.Code);
+            Assert.AreEqual(7, InfoAddressInfoType.Empty.Code);
         }
 
         #endregion
@@ -56,7 +56,7 @@ namespace WodiLib.Test.Cmn.Enum
 
         #region FromCode
 
-        private static readonly object[][] FromCodeTest_Success_TestCaseSource = new[]
+        private static readonly object[][] FromCodeTest_Success_TestCaseSource =
         {
             // [code, expected]
             new object[] { 0, InfoAddressInfoType.PositionX },

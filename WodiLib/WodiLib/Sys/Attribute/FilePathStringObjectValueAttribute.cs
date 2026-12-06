@@ -26,7 +26,7 @@ namespace WodiLib.Sys
         public override int MinLength { get; init; } = 0;
 
         /// <inheritdoc/>
-        [DefaultValue(true)]
+        [DefaultValue(false)]
         public override bool IsAllowEmpty { get; init; } = false;
 
         /// <inheritdoc/>

@@ -32,7 +32,7 @@ namespace WodiLib.Test.Tools
         /// <returns></returns>
         protected Action<T> VerifyExpectedValue<T>(T expected)
         {
-            return (actual) => { Assert.AreEqual(expected, actual); };
+            return actual => { Assert.AreEqual(expected, actual); };
         }
     }
 }

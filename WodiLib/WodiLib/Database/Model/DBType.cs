@@ -28,7 +28,7 @@ namespace WodiLib.Database
         )]
         public DatabaseTypeMetadataTable TypeMetadataTable
         {
-            get => typeMetadataTable;
+            [Pure] get => typeMetadataTable;
             set
             {
                 ThrowHelper.ValidatePropertyNotNull(value is null, nameof(TypeMetadataTable));

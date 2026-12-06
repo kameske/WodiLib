@@ -56,7 +56,7 @@ namespace WodiLib.Database
         /// </summary>
         /// <param name="code">引数特殊指定値</param>
         /// <returns>インスタンス</returns>
-        /// <exception cref="ArgumentException">
+        /// <exception cref="ArgumentOutOfRangeException">
         ///     存在しない値の場合。
         /// </exception>
         public static DatabaseReferType FromCode(int code)
@@ -65,9 +65,13 @@ namespace WodiLib.Database
             {
                 return AllItems.First(x => x.Code == code);
             }
-            catch (Exception)
+            catch
             {
-                throw new ArgumentException($"{nameof(DatabaseReferType)}の取得に失敗しました。条件値：{code}");
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(DatabaseReferType), "コード値")
+                );
             }
         }
     }

@@ -64,7 +64,7 @@ namespace WodiLib.Database
         /// </summary>
         /// <param name="code">DBコード</param>
         /// <returns>インスタンス</returns>
-        /// <exception cref="ArgumentException">
+        /// <exception cref="ArgumentOutOfRangeException">
         ///     存在しない値の場合。
         /// </exception>
         public static DatabaseKind FromCode(byte code)
@@ -73,10 +73,13 @@ namespace WodiLib.Database
             {
                 return AllItems.First(x => x.Code == code);
             }
-            catch (Exception)
+            catch
             {
-                var exception = new ArgumentException($"DBKindの取得に失敗しました。条件値：{code}");
-                throw exception;
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(DatabaseKind), "コード値")
+                );
             }
         }
     }

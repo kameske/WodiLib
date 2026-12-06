@@ -90,7 +90,10 @@ namespace WodiLib.Test.Database.Model
             IDatabaseTypeTableListSettings settings = null!;
             constructorTestHelper.ConstructorFailure(
                 factory: () => new DatabaseTypeTableList(settings),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentNullException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentNullException),
+                    ErrorMessage.NotNull(nameof(settings))
+                )
             );
         }
 

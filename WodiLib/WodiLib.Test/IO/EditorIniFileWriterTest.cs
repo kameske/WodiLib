@@ -11,7 +11,7 @@ namespace WodiLib.Test.IO
     [TestFixture]
     public class EditorIniFileWriterTest
     {
-        private static Logger logger;
+        private static Logger logger = null!;
 
         [SetUp]
         public static void Setup()
@@ -25,8 +25,8 @@ namespace WodiLib.Test.IO
             new object[]
             {
                 EditorIniDataTestItemGenerator.GenerateData0(),
-                $@"{DBTypeSetFileTestItemGenerator.TestWorkRootDir}\OutputDir0\Editor.ini"
-            }
+                $@"{DBTypeSetFileTestItemGenerator.TestWorkRootDir}\OutputDir0\Editor.ini",
+            },
         };
 
         [TestCaseSource(nameof(WriteSyncTestCaseSource))]
@@ -52,7 +52,8 @@ namespace WodiLib.Test.IO
             if (!isSuccess)
             {
                 throw new InvalidOperationException(
-                    $"Error message: {errorMessage}");
+                    $"Error message: {errorMessage}"
+                );
             }
 
             // デバッグログにファイルの内容を出力

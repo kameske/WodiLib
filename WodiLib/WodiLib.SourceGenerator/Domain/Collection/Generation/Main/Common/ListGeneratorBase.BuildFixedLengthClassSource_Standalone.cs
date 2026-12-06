@@ -28,6 +28,15 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                 $"/// <summary>",
                 $"/// {__}{modelInfo.Description}",
                 $"/// </summary>",
+                SourceTextFormatter.If(
+                    modelInfo.ClassRemarks != "",
+                    new[]
+                    {
+                        $"/// <remarks>",
+                        $"/// {__}{modelInfo.ClassRemarks}",
+                        $"/// </remarks>",
+                    }
+                ),
                 $"{modelInfo.Accessibility} {modelInfo.AbstractKeyword}partial class {modelInfo.FixedLengthListInfo.FixedLengthListClassName} : ModelBase,",
                 $"{__}{modelInfo.SettingsInterfaceInfo.SettingsInterfaceNameWithoutIOKeyword},",
                 $"{__}IEnumerable<{modelInfo.ElementType}>,",
@@ -165,12 +174,14 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                 __,
                 $"private {modelInfo.FixedLengthListInfo.FixedLengthListClassNameWithoutInOutKeyword}(",
                 $"{__}{modelInfo.SettingsInterfaceInfo.SettingsInterfaceNameWithoutIOKeyword} settings,",
-                $"{__}SimpleList<{modelInfo.ElementType}> itemsImpl,",
+                $"{__}Func<IEnumerable<{modelInfo.ElementSettingsType}>, SimpleList<{modelInfo.ElementType}>> itemsImplBuilder,",
                 $"{__}Func<int, {modelInfo.ElementSettingsType}, {modelInfo.ElementType}> itemBuilder",
                 $")",
                 $"{{",
-                $"    var validator = BuildValidator(settings, itemsImpl);",
+                $"    // 要素を作る前に設定DTOを検証する（要素数が上限を超える場合などに、要素を作ってから例外にならないようにするため）",
+                $"    var validator = BuildValidator(settings);",
                 $"    validator?.Constructor((nameof(settings), settings));",
+                $"    var itemsImpl = itemsImplBuilder(settings.Settings);",
                 $"    Items = new ExtendedList<{modelInfo.SettingsInterfaceInfo.SettingsInterfaceNameWithoutIOKeyword}, {modelInfo.ElementType}, {modelInfo.ElementSettingsType}>(",
                 $"        itemsImpl,",
                 $"        minCapacity: {minCapacity},",

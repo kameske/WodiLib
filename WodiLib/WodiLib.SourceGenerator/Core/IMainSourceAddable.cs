@@ -6,8 +6,9 @@
 // see LICENSE file
 // ========================================
 
+using System.Collections.Generic;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
+using WodiLib.SourceGenerator.Core.Dtos;
 
 namespace WodiLib.SourceGenerator.Core
 {
@@ -17,13 +18,21 @@ namespace WodiLib.SourceGenerator.Core
         public string TargetAttributeFullName { get; }
 
         /// <summary>
+        ///     属性から抽出すべきプロパティ仕様の一覧。
+        /// </summary>
+        IReadOnlyList<AttributePropertySpec> AttributePropertySpecs { get; }
+
+        /// <summary>
+        ///     transform フェーズで事前計算するフラグの一覧。
+        /// </summary>
+        IReadOnlyList<PreComputedFlag> PreComputedFlags { get; }
+
+        /// <summary>
         ///     自動生成したソースファイル出力処理
         /// </summary>
         public void EmitGeneratedSource(
             SourceProductionContext context,
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol typeSymbol,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         );
     }

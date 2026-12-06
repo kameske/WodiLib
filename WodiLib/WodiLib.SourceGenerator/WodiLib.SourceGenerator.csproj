@@ -8,7 +8,7 @@
         <AssemblyName>WodiLib.SourceGenerator</AssemblyName>
         <IsRoslynComponent>true</IsRoslynComponent>
 
-        <!-- <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules> -->
+        <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     </PropertyGroup>
 
     <ItemGroup>

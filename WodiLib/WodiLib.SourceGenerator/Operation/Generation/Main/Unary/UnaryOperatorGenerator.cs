@@ -7,11 +7,11 @@
 // ========================================
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using WodiLib.SourceGenerator.Core;
+using WodiLib.SourceGenerator.Core.Dtos;
 using WodiLib.SourceGenerator.Core.Extensions;
 using WodiLib.SourceGenerator.Core.SourceAddables.PostInitialize;
 using WodiLib.SourceGenerator.Core.SourceBuilder;
@@ -27,43 +27,45 @@ namespace WodiLib.SourceGenerator.Operation.Generation.Main.Unary
     {
         public override InitializeAttributeSourceAddable TargetAttribute => MyAttr.Instance;
 
+        public override IReadOnlyList<AttributePropertySpec> AttributePropertySpecs { get; } =
+            new[]
+            {
+                AttributePropertySpec.Simple<int>(MyAttr.Operation.Name),
+                AttributePropertySpec.TypeSymbol(MyAttr.InnerCastType.Name),
+                AttributePropertySpec.Simple<int>(MyAttr.ReturnCodeType.Name),
+            };
+
         /// <inheritDoc/>
         private protected override string HintName(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
-            var operationCode = selfAttributeData.GetPropertyData<int>(MyAttr.Operation.Name);
+            var operationCode = typeInfo.GetAttr<int?>(MyAttr.Operation.Name);
 
             var operationCodeHex = $"{operationCode:X}";
 
-            return $"{source.FullName().CompressNameSpace()}.UnaryOperation0x{operationCodeHex}";
+            return $"{typeInfo.FullName.CompressNameSpace()}.UnaryOperation0x{operationCodeHex}";
         }
 
         private protected override SourceFormatTargetBlock GenerateTypeDefinitionSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
-            var thisTypeName = source.ClassName();
+            var thisTypeName = typeInfo.ClassName;
 
-            var operation = selfAttributeData.GetPropertyData<int>(MyAttr.Operation.Name).ToString();
-            var innerCastType = selfAttributeData.GetPropertyData<INamedTypeSymbol>(MyAttr.InnerCastType.Name)!;
-            var returnTypeCode = selfAttributeData.GetPropertyData<int>(MyAttr.ReturnCodeType.Name);
+            var operation = typeInfo.GetAttr<int?>(MyAttr.Operation.Name).ToString();
+            var innerCastType = typeInfo.GetAttr<string>(MyAttr.InnerCastType.Name)!;
+            var returnTypeCode = typeInfo.GetAttr<int?>(MyAttr.ReturnCodeType.Name) ?? 0;
 
-            var codeMaker = new OperationCodeMaker(thisTypeName, innerCastType.FullName(), returnTypeCode);
+            var codeMaker = new OperationCodeMaker(thisTypeName, innerCastType, returnTypeCode);
 
             return SourceTextFormatter.Format(
                 "",
                 new SourceFormatTarget[]
                 {
-                    $"{DefinitionSource(source)} {thisTypeName}",
+                    $"{DefinitionSource(typeInfo)} {thisTypeName}",
                     $"{{",
                 },
                 SourceTextFormatter.Format(IndentSpace, OperationBlock(codeMaker, operation)),
@@ -77,21 +79,20 @@ namespace WodiLib.SourceGenerator.Operation.Generation.Main.Unary
         /// <summary>
         ///     定義宣言部のソースを生成する。
         /// </summary>
-        /// <param name="thisType">型情報</param>
+        /// <param name="typeInfo">型情報</param>
         /// <returns>ソースコード文字列</returns>
-        private static string DefinitionSource(INamedTypeSymbol thisType)
+        private static string DefinitionSource(ExtractedTypeInfo typeInfo)
         {
             var resultBuilder = new StringBuilder();
 
-            var accessibility = AccessibilityConverter.ConvertSourceText(thisType.DeclaredAccessibility);
-            resultBuilder.Append(accessibility);
+            resultBuilder.Append(typeInfo.AccessibilityText);
             resultBuilder.Append(" partial ");
 
-            if (thisType.IsRecord)
+            if (typeInfo.IsRecord)
             {
                 resultBuilder.Append("record");
             }
-            else if (thisType.TypeKind == TypeKind.Class)
+            else if (typeInfo.TypeKind == TypeKindValue.Class)
             {
                 resultBuilder.Append("class");
             }

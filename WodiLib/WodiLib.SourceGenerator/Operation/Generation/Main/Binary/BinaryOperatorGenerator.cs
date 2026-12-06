@@ -7,11 +7,11 @@
 // ========================================
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using WodiLib.SourceGenerator.Core;
+using WodiLib.SourceGenerator.Core.Dtos;
 using WodiLib.SourceGenerator.Core.Extensions;
 using WodiLib.SourceGenerator.Core.SourceAddables.PostInitialize;
 using WodiLib.SourceGenerator.Core.SourceBuilder;
@@ -26,20 +26,28 @@ namespace WodiLib.SourceGenerator.Operation.Generation.Main.Binary
     {
         public override InitializeAttributeSourceAddable TargetAttribute => MyAttr.Instance;
 
+        public override IReadOnlyList<AttributePropertySpec> AttributePropertySpecs { get; } =
+            new[]
+            {
+                AttributePropertySpec.Array(MyAttr.OtherTypes.Name),
+                AttributePropertySpec.Simple<int>(MyAttr.Operation.Name),
+                AttributePropertySpec.Simple<int>(MyAttr.OtherPosition.Name),
+                AttributePropertySpec.TypeSymbol(MyAttr.InnerCastType.Name),
+                AttributePropertySpec.TypeSymbol(MyAttr.ReturnType.Name),
+                AttributePropertySpec.Simple<int>(MyAttr.ReturnCodeType.Name),
+            };
+
         private protected override string HintName(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
-            var otherTypesChars = selfAttributeData.GetArrayPropertyData(MyAttr.OtherTypes.Name)
+            var otherTypesChars = typeInfo.GetAttrArray(MyAttr.OtherTypes.Name)
                                       ?
                                       .SelectMany(type => type.ToArray())
                                   ?? Array.Empty<char>();
-            var operation = selfAttributeData.GetPropertyData<int>(MyAttr.Operation.Name);
-            var isLeft = selfAttributeData.GetPropertyData<int>(MyAttr.OtherPosition.Name)
+            var operation = typeInfo.GetAttr<int?>(MyAttr.Operation.Name);
+            var isLeft = typeInfo.GetAttr<int?>(MyAttr.OtherPosition.Name)
                          == BinaryOperateOtherPosition.Code_Left;
 
             var bytes = new byte[4];
@@ -59,40 +67,37 @@ namespace WodiLib.SourceGenerator.Operation.Generation.Main.Binary
                 : "from";
 
             return
-                $"{source.FullName().CompressNameSpace()}.BinaryOperation0x{operationCodeHex}_{toFrom}_{otherTypesCode}";
+                $"{typeInfo.FullName.CompressNameSpace()}.BinaryOperation0x{operationCodeHex}_{toFrom}_{otherTypesCode}";
         }
 
         private protected override SourceFormatTargetBlock GenerateTypeDefinitionSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
-            var thisTypeName = source.ClassName();
+            var thisTypeName = typeInfo.ClassName;
 
-            var operation = selfAttributeData.GetPropertyData<int>(MyAttr.Operation.Name).ToString();
-            var otherTypes = selfAttributeData.GetArrayPropertyData(MyAttr.OtherTypes.Name)!;
-            var innerCastType = selfAttributeData.GetPropertyData<INamedTypeSymbol>(MyAttr.InnerCastType.Name)!;
-            var returnType = selfAttributeData.GetPropertyData<INamedTypeSymbol>(MyAttr.ReturnType.Name)!;
-            var targetClassIsLeft = selfAttributeData.GetPropertyData<int>(MyAttr.OtherPosition.Name)
+            var operation = typeInfo.GetAttr<int?>(MyAttr.Operation.Name).ToString();
+            var otherTypes = typeInfo.GetAttrArray(MyAttr.OtherTypes.Name)!;
+            var innerCastType = typeInfo.GetAttr<string>(MyAttr.InnerCastType.Name)!;
+            var returnType = typeInfo.GetAttr<string>(MyAttr.ReturnType.Name)!;
+            var targetClassIsLeft = typeInfo.GetAttr<int?>(MyAttr.OtherPosition.Name)
                                     == BinaryOperateOtherPosition.Code_Right;
-            var returnTypeCode = selfAttributeData.GetPropertyData<int>(MyAttr.ReturnCodeType.Name);
+            var returnTypeCode = typeInfo.GetAttr<int?>(MyAttr.ReturnCodeType.Name) ?? 0;
 
             var codeMaker =
                 new OperationCodeMaker(
                     thisTypeName,
                     otherTypes,
-                    innerCastType.FullName(),
-                    returnType.FullName(),
+                    innerCastType,
+                    returnType,
                     targetClassIsLeft,
                     returnTypeCode
                 );
             return SourceTextFormatter.Format(
                 new SourceFormatTarget[]
                 {
-                    $"{DefinitionSource(source)} {thisTypeName}",
+                    $"{DefinitionSource(typeInfo)} {thisTypeName}",
                     $"{{",
                 },
                 SourceTextFormatter.Format(SourceConstants.IndentSpace, OperationBlock(codeMaker, operation)),
@@ -106,21 +111,20 @@ namespace WodiLib.SourceGenerator.Operation.Generation.Main.Binary
         /// <summary>
         ///     定義宣言部のソースを生成する。
         /// </summary>
-        /// <param name="thisType">型定義情報</param>
+        /// <param name="typeInfo">型定義情報</param>
         /// <returns>ソースコード文字列</returns>
-        private static string DefinitionSource(INamedTypeSymbol thisType)
+        private static string DefinitionSource(ExtractedTypeInfo typeInfo)
         {
             var resultBuilder = new StringBuilder();
 
-            var accessibility = AccessibilityConverter.ConvertSourceText(thisType.DeclaredAccessibility);
-            resultBuilder.Append(accessibility);
+            resultBuilder.Append(typeInfo.AccessibilityText);
             resultBuilder.Append(" partial ");
 
-            if (thisType.IsRecord)
+            if (typeInfo.IsRecord)
             {
                 resultBuilder.Append("record");
             }
-            else if (thisType.TypeKind == TypeKind.Class)
+            else if (typeInfo.TypeKind == TypeKindValue.Class)
             {
                 resultBuilder.Append("class");
             }

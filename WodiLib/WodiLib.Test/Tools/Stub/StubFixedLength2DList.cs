@@ -101,7 +101,7 @@ namespace WodiLib.Test.Tools
         private readonly List<string> tags = new();
 
         public StubFixedLength2DList(IStubFixedLength2DListSettings settings)
-            : this(settings, BuildSimpleList(settings.Settings))
+            : this(settings, BuildSimpleList)
         {
             tags = settings.Tags.ToList();
         }
@@ -194,16 +194,13 @@ namespace WodiLib.Test.Tools
         private protected IWodiLib2DListValidator<IStubFixedLength2DListSettings, IStubFixedLengthListSettings,
                 IStubModelSettings>
             BuildValidator(
-                IStubFixedLength2DListSettings settings,
-                SimpleList<StubFixedLengthList> itemsImpl
+                IStubFixedLength2DListSettings settings
             )
         {
             return new RestrictedCapacity2DListValidator<IStubFixedLength2DListSettings, IStubFixedLengthListSettings,
                 IStubModelSettings>(
-                rowCountGetter: () => itemsImpl.Count,
-                columnCountGetter: () => itemsImpl.Count == 0
-                    ? 0
-                    : itemsImpl[0].Count,
+                rowCountGetter: () => XCount,
+                columnCountGetter: () => YCount,
                 minRowCapacityGetter: () => MinXCapacity,
                 maxRowCapacityGetter: () => MaxXCapacity,
                 minColumnCapacityGetter: () => MinYCapacity,
@@ -266,7 +263,7 @@ namespace WodiLib.Test.Tools
         public WodiLib.Test.Tools.StubModel this[int xIndex, int yIndex]
         {
             [Pure]
-            get => GetPoint(xIndex, yIndex);
+            [Pure] get => GetPoint(xIndex, yIndex);
             set => SetPoint(xIndex, yIndex, value);
         }
 
@@ -285,10 +282,12 @@ namespace WodiLib.Test.Tools
 
         private protected TwoDimensionalList<IStubFixedLength2DListSettings, WodiLib.Test.Tools.StubFixedLengthList, WodiLib.Test.Tools.StubFixedLengthList, ReadOnlyStubFixedLengthList, IStubFixedLengthListSettings, WodiLib.Test.Tools.StubModel, ReadOnlyStubModel, IStubModelSettings> Table { get; }
 
-        private protected StubFixedLength2DList(IStubFixedLength2DListSettings settings, SimpleList<WodiLib.Test.Tools.StubFixedLengthList> itemsImpl)
+        private protected StubFixedLength2DList(IStubFixedLength2DListSettings settings, Func<IEnumerable<IStubFixedLengthListSettings>, SimpleList<WodiLib.Test.Tools.StubFixedLengthList>> itemsImplBuilder)
         {
-            var validator = BuildValidator(settings, itemsImpl);
+            // 要素を作る前に設定DTOを検証する（要素数が上限を超える場合などに、要素を作ってから例外にならないようにするため）
+            var validator = BuildValidator(settings);
             validator?.Constructor((nameof(settings), settings));
+            var itemsImpl = itemsImplBuilder(settings.Settings);
             Table =
                 new TwoDimensionalList<IStubFixedLength2DListSettings, WodiLib.Test.Tools.StubFixedLengthList, WodiLib.Test.Tools.StubFixedLengthList, ReadOnlyStubFixedLengthList, IStubFixedLengthListSettings, WodiLib.Test.Tools.StubModel, ReadOnlyStubModel, IStubModelSettings>(
                     itemsImpl,
@@ -296,7 +295,7 @@ namespace WodiLib.Test.Tools
                         BuildRowSettingsFromRowIndex,
                         BuildRowFromSettings,
                         BuildListElementFromSetting,
-                        BuildValidator(settings, itemsImpl)
+                        validator
                     )
                     {
                         MaxRowCapacity = MaxXCapacity,

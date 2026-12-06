@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 using WodiLib.Database;
+using WodiLib.Sys;
 using WodiLib.Test.Tools;
 using WodiLib.Test.Tools.TestData;
 
@@ -185,7 +186,10 @@ namespace WodiLib.Test.Database.Model
         {
             constructorTestHelper.ConstructorFailure(
                 factory: () => new DatabaseSchema(CreateSettingsDto(nullProperty: nullProperty)),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentException),
+                    ErrorMessage.NotNull($"settings.{nullProperty}")
+                )
             );
         }
 
@@ -311,6 +315,7 @@ namespace WodiLib.Test.Database.Model
         )
         {
             // @formatter:off
+ // ReSharper disable RedundantTernaryExpression
             return new DatabaseSchemaSettings
             {
                 DbKind = (nullProperty == nameof(DatabaseSchemaSettings.DbKind), replaceProperty == nameof(DatabaseSchemaSettings.DbKind)) switch
@@ -328,6 +333,7 @@ namespace WodiLib.Test.Database.Model
                     (  true,  _    ) => null!,
                 },
             };
+ // ReSharper restore RedundantTernaryExpression
             // @formatter:on
         }
 

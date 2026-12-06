@@ -53,7 +53,7 @@ namespace WodiLib.Database
         public DatabaseDataNameList(IDatabaseDataNameListSettings settings)
             : this(
                 ValidateInitSettings(settings),
-                BuildSimpleList(settings.Settings),
+                BuildSimpleList,
                 BuildItemFromSettings
             )
         {
@@ -98,12 +98,11 @@ namespace WodiLib.Database
          * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
          */
         private IWodiLibListValidator<IDatabaseDataNameListSettings, DataName> BuildValidator(
-            IDatabaseDataNameListSettings _,
-            SimpleList<DataName> itemsImpl
+            IDatabaseDataNameListSettings _
         )
         {
             return new RestrictedCapacityListValidator<IDatabaseDataNameListSettings, DataName>(
-                countGetter: () => itemsImpl.Count,
+                countGetter: () => Count,
                 minCapacityGetter: GetMinCapacity,
                 maxCapacityGetter: GetMaxCapacity
             );

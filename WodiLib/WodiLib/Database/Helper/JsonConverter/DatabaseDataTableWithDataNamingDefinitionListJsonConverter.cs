@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using WodiLib.Sys;
 
 namespace WodiLib.Database
 {
@@ -88,7 +89,7 @@ namespace WodiLib.Database
                 var item = itemConverter.Read(ref reader, typeToConvert, options);
                 if (item is null)
                 {
-                    throw new JsonException("null 要素は許可されていません。");
+                    throw new JsonException(ErrorMessage.JsonNullElementNotAllowed());
                 }
 
                 items.Add(item);

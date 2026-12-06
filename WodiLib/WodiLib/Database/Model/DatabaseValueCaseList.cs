@@ -57,7 +57,7 @@ namespace WodiLib.Database
         public DatabaseValueCaseList(IDatabaseValueCaseListSettings settings)
             : this(
                 ValidateInitSettings(settings),
-                BuildSimpleList(settings.Settings),
+                BuildSimpleList,
                 BuildItemFromSettings
             )
         {
@@ -67,7 +67,7 @@ namespace WodiLib.Database
         {
             ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
             ThrowHelper.ValidateArgumentPropertyNotNull(
-                settings.Settings.HasNullItem(),
+                settings.Settings is null,
                 $"{nameof(settings)}",
                 $"{nameof(settings.Settings)}"
             );
@@ -102,12 +102,11 @@ namespace WodiLib.Database
          * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
          */
         private IWodiLibListValidator<IDatabaseValueCaseListSettings, DatabaseValueCase> BuildValidator(
-            IDatabaseValueCaseListSettings _,
-            SimpleList<DatabaseValueCase> itemsImpl
+            IDatabaseValueCaseListSettings _
         )
         {
             return new RestrictedCapacityListValidator<IDatabaseValueCaseListSettings, DatabaseValueCase>(
-                countGetter: () => itemsImpl.Count,
+                countGetter: () => Count,
                 minCapacityGetter: GetMinCapacity,
                 maxCapacityGetter: GetMaxCapacity
             );

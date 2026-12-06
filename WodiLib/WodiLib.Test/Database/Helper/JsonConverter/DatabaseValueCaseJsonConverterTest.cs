@@ -50,7 +50,6 @@ namespace WodiLib.Test.Database.Helper
                 21,
                 "CaseValue"
             );
-            ;
             staticFunctionTestHelper.StaticFuncSuccess(
                 execFunc: () => JsonSerializer.Deserialize<DatabaseValueCase>(
                     jsonText,

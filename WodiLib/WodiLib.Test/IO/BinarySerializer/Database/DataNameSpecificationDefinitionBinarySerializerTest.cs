@@ -18,7 +18,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
 
         #region ToTypeCode
 
-        private static readonly object[][] ToTypeCodeTestCaseSource = new object[][]
+        private static readonly object[][] ToTypeCodeTestCaseSource =
         {
             // [src, expected]
             new object[] { new DataNameSpecificationDefinition(DatabaseKind.Changeable, 20), 30020 },
@@ -34,7 +34,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
         public static void ToTypeCodeTest(DataNameSpecificationDefinition src, int expected)
         {
             staticFunctionTestHelper.StaticFuncSuccess(
-                execFunc: () => DataNameSpecificationDefinitionBinarySerializer.ToTypeCode(src),
+                execFunc: () => src.ToTypeCode(),
                 resultValueVerifier: ValueVerifier.AreEquals(expected)
             );
         }

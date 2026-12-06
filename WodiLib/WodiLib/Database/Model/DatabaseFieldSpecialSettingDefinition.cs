@@ -233,7 +233,7 @@ namespace WodiLib.Database
         ///     <see cref="IDatabaseFieldSpecialSettingDefinitionLoadFileSettings"/>,
         ///     <see cref="IDatabaseFieldSpecialSettingDefinitionDatabaseReferenceSettings"/>,
         ///     <see cref="IDatabaseFieldSpecialSettingDefinitionManualSettings"/>
-        ///     いずれにもキャストできない場合
+        ///     いずれにもキャストできない場合。
         /// </exception>
         public DatabaseFieldSpecialSettingDefinition(IDatabaseFieldSpecialSettingDefinitionSettings settings)
             : this(

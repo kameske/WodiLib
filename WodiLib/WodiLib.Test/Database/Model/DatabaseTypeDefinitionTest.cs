@@ -246,7 +246,10 @@ namespace WodiLib.Test.Database.Model
         {
             constructorTestHelper.ConstructorFailure(
                 factory: () => new DatabaseTypeDefinition(CreateSettingsDto(nullProperty: nullProperty)),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentException),
+                    ErrorMessage.NotNull($"settings.{nullProperty}")
+                )
             );
         }
 
@@ -373,6 +376,7 @@ namespace WodiLib.Test.Database.Model
         )
         {
             // @formatter:off
+ // ReSharper disable RedundantTernaryExpression
             return new DatabaseTypeDefinitionSettings
             {
                 TypeName = (nullProperty == nameof(DatabaseTypeDefinitionSettings.TypeName), replaceProperty == nameof(DatabaseTypeDefinitionSettings.TypeName)) switch
@@ -397,6 +401,7 @@ namespace WodiLib.Test.Database.Model
                     (  true,  _    ) => null!,
                 },
             };
+ // ReSharper restore RedundantTernaryExpression
             // @formatter:on
         }
 

@@ -73,7 +73,10 @@ namespace WodiLib.Cmn
         #region ToString
 
         /// <inheritdoc/>
-        public override string ToString()
+        /// <remarks>
+        ///     派生した record でコンパイラが ToString を自動生成しないよう、sealed にしている。
+        /// </remarks>
+        public sealed override string ToString()
         {
             return RawValue;
         }

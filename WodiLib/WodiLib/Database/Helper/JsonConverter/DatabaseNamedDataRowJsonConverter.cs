@@ -115,7 +115,7 @@ namespace WodiLib.Database
                 }
                 else
                 {
-                    throw new JsonException($"予期しないプロパティです。(プロパティ名: {currentProperty})");
+                    throw new JsonException(ErrorMessage.JsonUnexpectedProperty(currentProperty));
                 }
             }
 
@@ -141,7 +141,7 @@ namespace WodiLib.Database
                 var item = itemConverter.Read(ref reader, typeToConvert, options);
                 if (item is null)
                 {
-                    throw new JsonException("null 要素は許可されていません。");
+                    throw new JsonException(ErrorMessage.JsonNullElementNotAllowed());
                 }
 
                 items.Add(item);

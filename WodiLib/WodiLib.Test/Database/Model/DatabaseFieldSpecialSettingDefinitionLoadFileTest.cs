@@ -449,7 +449,10 @@ namespace WodiLib.Test.Database.Model
                 factory: () => new DatabaseFieldSpecialSettingDefinitionLoadFile(
                     CreateSettingsDto(nullProperty: nullProperty)
                 ),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentException),
+                    ErrorMessage.NotNull($"settings.{nullProperty}")
+                )
             );
         }
 
@@ -975,6 +978,7 @@ namespace WodiLib.Test.Database.Model
         )
         {
             // @formatter:off
+ // ReSharper disable RedundantTernaryExpression
             return new DatabaseFieldSpecialSettingDefinitionLoadFileSettings
             {
                 InitValue = (nullProperty == nameof(DatabaseFieldSpecialSettingDefinitionLoadFileSettings.InitValue), replaceProperty == nameof(DatabaseFieldSpecialSettingDefinitionLoadFileSettings.InitValue)) switch
@@ -993,6 +997,7 @@ namespace WodiLib.Test.Database.Model
                 },
                 IsOmitFolderName = replaceProperty != nameof(DatabaseFieldSpecialSettingDefinitionLoadFileSettings.IsOmitFolderName),
             };
+ // ReSharper restore RedundantTernaryExpression
             // @formatter:on
         }
 

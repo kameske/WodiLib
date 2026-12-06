@@ -6,9 +6,6 @@
 // see LICENSE file
 // ========================================
 
-using Microsoft.CodeAnalysis;
-using WodiLib.SourceGenerator.Core.Extensions;
-
 namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
 {
     /// <summary>
@@ -21,13 +18,13 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
         /// </summary>
         public bool IsOverrideReturnType { get; }
 
-        public string[] InterfaceDefinitionCode => new[]
-        {
-            $"/// <inheritdoc cref=\"{mutableModelClassName}.{Name}\" />",
-            $"{ReturnTypeName}{NullableMark} {Name} {{ get; }}",
-        };
+        public string[] InterfaceDefinitionCode => new StringList()
+            .AppendLine($"/// <inheritdoc cref=\"{mutableModelClassName}.{Name}\" />")
+            .AppendLine(PreservedAttributes)
+            .AppendLine($"{ReturnTypeName}{NullableMark} {Name} {{ get; }}")
+            .ToArray();
 
-        public string[] ImplementationRecordCode => propertySymbol.IsAbstract || forceAbstract
+        public string[] ImplementationRecordCode => isAbstract || forceAbstract
             ? new[]
             {
                 $"/// <inheritdoc cref=\"{interfaceName}.{Name}\" />",
@@ -55,52 +52,55 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                     ? $"{setterAccessibility}  set;"
                     : null;
 
-        private readonly IPropertySymbol propertySymbol;
-        private readonly ITypeSymbol returnType;
+        /// <summary>元のメソッドから保持する属性の配列</summary>
+        private string[] PreservedAttributes { get; }
+
         private readonly string mutableModelClassName;
         private readonly string interfaceName;
         private readonly string defaultValue;
+        private readonly bool isAbstract;
+        private readonly bool isVirtual;
+        private readonly bool isOverride;
         private readonly bool forceAbstract;
         private readonly bool forceVirtual;
         private readonly string setterAccessibility;
 
-        private string Name => propertySymbol.Name;
+        private string Name { get; }
 
-        private string ReturnTypeName => returnType.FullName();
+        private string ReturnTypeName { get; }
 
-        private string ExtendKeyword => propertySymbol.IsVirtual || forceVirtual
+        private string ExtendKeyword => isVirtual || forceVirtual
             ? "virtual "
             : forceAbstract
                 ? "abstract "
-                : propertySymbol.IsOverride
+                : isOverride
                     ? "override "
                     : "";
 
-        private string NullableMark => returnType.NullableAnnotation == NullableAnnotation.Annotated
-            ? "?"
-            : "";
+        private string NullableMark { get; }
 
         public ModelSettingsPropertyDefinition(
-            IPropertySymbol propertySymbol,
-            ITypeSymbol returnType,
-            bool isOverrideReturnType,
+            SettingsPropertyData data,
             string mutableModelClassName,
-            string interfaceName,
-            string defaultValue,
-            bool forceAbstract,
-            bool forceVirtual,
-            string setterAccessibility
+            string interfaceName
         )
         {
-            this.propertySymbol = propertySymbol;
-            this.returnType = returnType;
-            IsOverrideReturnType = isOverrideReturnType;
+            Name = data.Name;
+            ReturnTypeName = data.ReturnTypeFullName;
+            IsOverrideReturnType = data.IsOverrideReturnType;
+            NullableMark = data.IsNullable
+                ? "?"
+                : "";
+            isAbstract = data.IsAbstract;
+            isVirtual = data.IsVirtual;
+            isOverride = data.IsOverride;
             this.mutableModelClassName = mutableModelClassName;
             this.interfaceName = interfaceName;
-            this.defaultValue = defaultValue;
-            this.forceAbstract = forceAbstract;
-            this.forceVirtual = forceVirtual;
-            this.setterAccessibility = setterAccessibility;
+            defaultValue = data.DefaultValue;
+            forceAbstract = data.ForceAbstract;
+            forceVirtual = data.ForceVirtual;
+            setterAccessibility = data.SetterAccessibility;
+            PreservedAttributes = data.PreservedAttributes;
         }
     }
 }

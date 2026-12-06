@@ -27,7 +27,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
             var src = TestData.DatabaseFieldDefinitions;
 
             staticFunctionTestHelper.StaticFuncSuccess(
-                execFunc: () => DatabaseFieldDefinitionBinarySerializer.SerializeFieldNames(src)
+                execFunc: () => src.SerializeFieldNames()
             );
 
             // 取得した結果の正しさは IO 名前空間の Read/Write テストで検証する
@@ -46,7 +46,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
             var src = TestData.DatabaseFieldDefinitions;
 
             staticFunctionTestHelper.StaticFuncSuccess(
-                execFunc: () => DatabaseFieldDefinitionBinarySerializer.SerializeFieldTypesAndOrder(src)
+                execFunc: () => src.SerializeFieldTypesAndOrder()
             );
 
             // 取得した結果の正しさは IO 名前空間の Read/Write テストで検証する
@@ -65,7 +65,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
             var src = TestData.DatabaseFieldDefinitions;
 
             staticFunctionTestHelper.StaticFuncSuccess(
-                execFunc: () => DatabaseFieldDefinitionBinarySerializer.SerializeSpecialSettingDescription(src)
+                execFunc: () => src.SerializeSpecialSettingDescription()
             );
 
             // 取得した結果の正しさは IO 名前空間の Read/Write テストで検証する

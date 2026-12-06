@@ -3,9 +3,9 @@
     <PropertyGroup>
         <Nullable>enable</Nullable>
         <PackageId>WodiLib</PackageId>
-        <PackageVersion>2.3.65534.44</PackageVersion>
+        <PackageVersion>2.3.65534.45</PackageVersion>
         <Copyright>Copyright 2019 kameske</Copyright>
-        <Version>2.3.65534.44</Version>
+        <Version>2.3.65534.45</Version>
         <PackageProjectUrl>https://github.com/kameske/WodiLib</PackageProjectUrl>
         <PackageLicenseUrl/>
         <RepositoryUrl>https://github.com/kameske/WodiLib.git</RepositoryUrl>
@@ -14,21 +14,15 @@
         <Authors>Kameske</Authors>
         <RootNamespace>WodiLib</RootNamespace>
         <Product>WodiLib</Product>
-        <AssemblyVersion>2.3.65534.44</AssemblyVersion>
+        <AssemblyVersion>2.3.65534.45</AssemblyVersion>
         <AssemblyName>WodiLib</AssemblyName>
-        <LangVersion>9</LangVersion>
+        <LangVersion>10</LangVersion>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
 
-        <!--    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>-->
-        <!--    <CompilerGeneratedFilesOutputPath>Generated</CompilerGeneratedFilesOutputPath>-->
+        <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+        <CompilerGeneratedFilesOutputPath>Generated</CompilerGeneratedFilesOutputPath>
         <TargetFramework>netstandard2.0</TargetFramework>
-    </PropertyGroup>
-
-    <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
-        <DocumentationFile>bin\Debug\WodiLib.xml</DocumentationFile>
-    </PropertyGroup>
-    <PropertyGroup Condition="'$(Configuration)'=='Release'">
-        <DocumentationFile>bin\Release\WodiLib.xml</DocumentationFile>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
     </PropertyGroup>
 
     <ItemGroup>
@@ -41,24 +35,161 @@
     <ItemGroup>
         <ProjectReference Include="..\NullableAttributes\NullableAttributes.csproj"/>
         <ProjectReference Include="..\WodiLib.SourceGenerator\WodiLib.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
-        <!--    <Compile Remove="Generated\**\*.cs" />-->
+        <Compile Remove="Generated\**\*.cs"/>
         <Compile Remove="Common\**"/>
         <Compile Remove="Event\**"/>
-        <Compile Remove="Map\**"/>
-        <Compile Remove="Project\**"/>
         <Compile Remove="IO\BinarySerializer\Event\**"/>
+        <Compile Remove="IO\Event\**"/>
+        <Compile Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandCodeImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_CharaMoveCommandCodeImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandItemEqualsMethodImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_CharaMoveCommandItemEqualsMethodImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandTryCastMethodsImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_CharaMoveCommandTryCastMethodsImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandAttachInterfaceTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_CharaMoveCommandAttachInterfaceTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandNoCommandValuesImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_CharaMoveCommandNoCommandValuesImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandImplicitOperatorTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_CharaMoveCommandImplicitOperatorTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Remove="Project\**"/>
         <Compile Remove="IO\BinarySerializer\Map\**"/>
         <Compile Remove="IO\Common\**"/>
-        <Compile Remove="IO\Event\**"/>
         <Compile Remove="IO\Ini\**"/>
         <Compile Remove="IO\Map\**"/>
         <Compile Remove="Ini\**"/>
+        <Compile Remove="Map\**"/>
+        <Compile Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandTransferImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_CharaMoveCommandTransferImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\_EventCommandImplicitOperatorTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_EventCommandImplicitOperatorTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\_EventCommandNoArgsTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_EventCommandNoArgsTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\ChoiceStartForkingImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>ChoiceStartForkingImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\CallCommonEventImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>CallCommonEventImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\KeyInputImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>KeyInputImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\PartyGraphicImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>PartyGraphicImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\SetStringImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>SetStringImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\DBManagementImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>DBManagementImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\SetVariablePlusImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>SetVariablePlusImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\SoundImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>SoundImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\_EventCommandItemEqualsMethodImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_EventCommandItemEqualsMethodImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Remove="Generated_old\**"/>
+        <Compile Remove="Project\**"/>
+        <Compile Update="Event\EventCommand\Implement\_EventCommandSettingsImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_EventCommandSettingsImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\DBManagementOutputImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>DBManagementOutputImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\DBManagementInputImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>DBManagementInputImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\_EventCommandTryCastMethodDefinitionTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_EventCommandTryCastMethodDefinitionTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\SetVariableImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>SetVariableImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\_EventCommandTryCastMethodsImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_EventCommandTryCastMethodsImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\_EventCommandAttachInterfaceTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_EventCommandAttachInterfaceTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\PictureShowImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>PictureShowImplementTemplate.tt</DependentUpon>
+        </Compile>
+        <Compile Update="Event\EventCommand\Implement\_EventCommandTransferImplementTemplate.cs">
+            <AutoGen>True</AutoGen>
+            <DesignTime>True</DesignTime>
+            <DependentUpon>_EventCommandTransferImplementTemplate.tt</DependentUpon>
+        </Compile>
     </ItemGroup>
 
     <ItemGroup>
-        <None Update="Event\EventCommand\Implement\_EventCommandCodeImplementTemplate.tt">
+        <None Update="Event\EventCommand\Implement\_EventCommandSettingsImplementTemplate.tt">
             <Generator>TextTemplatingFileGenerator</Generator>
-            <LastGenOutput>_EventCommandCodeImplementTemplate.cs</LastGenOutput>
+            <LastGenOutput>_EventCommandSettingsImplementTemplate.cs</LastGenOutput>
         </None>
         <None Update="Event\EventCommand\Implement\_EventCommandItemEqualsMethodImplementTemplate.tt">
             <Generator>TextTemplatingFileGenerator</Generator>
@@ -76,34 +207,118 @@
             <Generator>TextTemplatingFileGenerator</Generator>
             <LastGenOutput>_CharaMoveCommandCodeImplementTemplate.cs</LastGenOutput>
         </None>
+        <None Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandTransferImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>_CharaMoveCommandTransferImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandTryCastMethodsImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>_CharaMoveCommandTryCastMethodsImplementTemplate.cs</LastGenOutput>
+        </None>
         <None Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandNoCommandValuesImplementTemplate.tt">
             <Generator>TextTemplatingFileGenerator</Generator>
             <LastGenOutput>_CharaMoveCommandNoCommandValuesImplementTemplate.cs</LastGenOutput>
         </None>
+        <None Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandAttachInterfaceTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>_CharaMoveCommandAttachInterfaceTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\CharaMoveCommand\Implement\_CharaMoveCommandImplicitOperatorTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>_CharaMoveCommandImplicitOperatorTemplate.cs</LastGenOutput>
+        </None>
         <None Remove="Common\**"/>
         <None Remove="Event\**"/>
-        <None Remove="Map\**"/>
-        <None Remove="Project\**"/>
         <None Remove="IO\BinarySerializer\Event\**"/>
+        <None Remove="IO\Event\**"/>
+        <None Remove="Project\**"/>
         <None Remove="IO\BinarySerializer\Map\**"/>
         <None Remove="IO\Common\**"/>
-        <None Remove="IO\Event\**"/>
         <None Remove="IO\Ini\**"/>
         <None Remove="IO\Map\**"/>
         <None Remove="Ini\**"/>
+        <None Remove="Map\**"/>
+        <None Update="Event\EventCommand\Implement\_EventCommandAttachInterfaceTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>_EventCommandAttachInterfaceTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\_EventCommandImplicitOperatorTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>_EventCommandImplicitOperatorTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\_EventCommandTransferImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>_EventCommandTransferImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\_EventCommandTryCastMethodsImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>_EventCommandTryCastMethodsImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\_EventCommandTryCastMethodDefinitionTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>_EventCommandTryCastMethodDefinitionTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\CallCommonEventImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>CallCommonEventImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\ChoiceStartForkingImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>ChoiceStartForkingImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\DBManagementImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>DBManagementImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\KeyInputImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>KeyInputImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\PartyGraphicImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>PartyGraphicImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\PictureShowImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>PictureShowImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\SetStringImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>SetStringImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\DBManagementInputImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>DBManagementInputImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\DBManagementOutputImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>DBManagementOutputImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\SetVariableImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>SetVariableImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\SetVariablePlusImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>SetVariablePlusImplementTemplate.cs</LastGenOutput>
+        </None>
+        <None Update="Event\EventCommand\Implement\SoundImplementTemplate.tt">
+            <Generator>TextTemplatingFileGenerator</Generator>
+            <LastGenOutput>SoundImplementTemplate.cs</LastGenOutput>
+        </None>
     </ItemGroup>
 
     <ItemGroup>
         <EmbeddedResource Remove="Common\**"/>
         <EmbeddedResource Remove="Event\**"/>
-        <EmbeddedResource Remove="Map\**"/>
-        <EmbeddedResource Remove="Project\**"/>
         <EmbeddedResource Remove="IO\BinarySerializer\Event\**"/>
+        <EmbeddedResource Remove="IO\Event\**"/>
         <EmbeddedResource Remove="IO\BinarySerializer\Map\**"/>
         <EmbeddedResource Remove="IO\Common\**"/>
-        <EmbeddedResource Remove="IO\Event\**"/>
         <EmbeddedResource Remove="IO\Ini\**"/>
         <EmbeddedResource Remove="IO\Map\**"/>
         <EmbeddedResource Remove="Ini\**"/>
+        <EmbeddedResource Remove="Map\**"/>
+        <EmbeddedResource Remove="Project\**"/>
     </ItemGroup>
 </Project>

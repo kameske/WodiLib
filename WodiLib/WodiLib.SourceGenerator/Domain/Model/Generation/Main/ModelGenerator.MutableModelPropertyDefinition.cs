@@ -6,8 +6,6 @@
 // see LICENSE file
 // ========================================
 
-using Microsoft.CodeAnalysis;
-
 namespace WodiLib.SourceGenerator.Domain.Model.Generation.Main
 {
     internal partial class ModelGenerator
@@ -19,18 +17,22 @@ namespace WodiLib.SourceGenerator.Domain.Model.Generation.Main
         {
             public string[] ImplementationCode => new StringList()
                 .AppendLine(DocComment)
-                .Append($"{accessibility} {returnType} {Name}")
+                .AppendLine(PreservedAttributes)
+                .Append($"{accessibility} {returnTypeFullName} {Name}")
                 .Append(PropertyBody)
                 .ToArray();
 
-            private readonly IPropertySymbol propertySymbol;
             private readonly string accessibility;
-            private readonly ITypeSymbol returnType;
+            private readonly string returnTypeFullName;
+            private readonly string mutableClassName;
 
-            private string Name => propertySymbol.Name;
+            private string Name { get; }
 
             private string DocComment
-                => $"/// <inheritdoc/>";
+                => $"/// <inheritdoc cref=\"{mutableClassName}.{Name}\" path=\"summary|remarks\" />";
+
+            /// <summary>元のメソッドから保持する属性の配列</summary>
+            private string[] PreservedAttributes { get; }
 
             private string[] PropertyBody => new[]
             {
@@ -38,14 +40,14 @@ namespace WodiLib.SourceGenerator.Domain.Model.Generation.Main
             };
 
             public ImmutableModelPropertyDefinition(
-                IPropertySymbol propertySymbol,
-                string accessibility,
-                ITypeSymbol? forceReturnType
+                ImmutablePropertyData data
             )
             {
-                this.propertySymbol = propertySymbol;
-                this.accessibility = accessibility;
-                returnType = forceReturnType ?? propertySymbol.Type;
+                Name = data.Name;
+                accessibility = data.Accessibility;
+                returnTypeFullName = data.ReturnTypeFullName;
+                PreservedAttributes = data.PreservedAttributes;
+                mutableClassName = data.MutableClassName;
             }
         }
     }

@@ -185,7 +185,10 @@ namespace WodiLib.Test.Database.Model
                 factory: () => new DatabaseDataTableWithDataNamingDefinition(
                     CreateSettingsDto(nullProperty: nullProperty)
                 ),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentException),
+                    ErrorMessage.NotNull($"settings.{nullProperty}")
+                )
             );
         }
 
@@ -312,6 +315,7 @@ namespace WodiLib.Test.Database.Model
         )
         {
             // @formatter:off
+ // ReSharper disable RedundantTernaryExpression
             return new DatabaseDataTableWithDataNamingDefinitionSettings
             {
                 DataTable = (nullProperty == nameof(DatabaseDataTableWithDataNamingDefinitionSettings.DataTable), replaceProperty == nameof(DatabaseDataTableWithDataNamingDefinitionSettings.DataTable)) switch
@@ -329,6 +333,7 @@ namespace WodiLib.Test.Database.Model
                     (  true,  _    ) => null!,
                 },
             };
+ // ReSharper restore RedundantTernaryExpression
             // @formatter:on
         }
 

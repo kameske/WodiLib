@@ -30,6 +30,15 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                 $"/// <summary>",
                 $"/// {__}{modelInfo.Description}",
                 $"/// </summary>",
+                SourceTextFormatter.If(
+                    modelInfo.ClassRemarks != "",
+                    new[]
+                    {
+                        $"/// <remarks>",
+                        $"/// {__}{modelInfo.ClassRemarks}",
+                        $"/// </remarks>",
+                    }
+                ),
                 $"{modelInfo.Accessibility} {modelInfo.AbstractKeyword}partial class {modelInfo.FixedLengthListInfo.FixedLengthListClassName} : ModelBase,",
                 $"{__}{modelInfo.SettingsInterfaceInfo.SettingsInterfaceNameWithoutIOKeyword},",
                 $"{__}IEnumerable<{modelInfo.FixedLengthRowType}>,",
@@ -218,10 +227,12 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
 
             return SourceTextFormatter.Format(
                 __,
-                $"private protected {modelInfo.FixedLengthListInfo.FixedLengthListClassNameWithoutInOutKeyword}({modelInfo.SettingsInterfaceInfo.SettingsInterfaceNameWithoutIOKeyword} settings, SimpleList<{modelInfo.RowType}> itemsImpl)",
+                $"private protected {modelInfo.FixedLengthListInfo.FixedLengthListClassNameWithoutInOutKeyword}({modelInfo.SettingsInterfaceInfo.SettingsInterfaceNameWithoutIOKeyword} settings, Func<IEnumerable<{modelInfo.RowSettingsType}>, SimpleList<{modelInfo.RowType}>> itemsImplBuilder)",
                 $"{{",
-                $"{__}var validator = BuildValidator(settings, itemsImpl);",
+                $"{__}// 要素を作る前に設定DTOを検証する（要素数が上限を超える場合などに、要素を作ってから例外にならないようにするため）",
+                $"{__}var validator = BuildValidator(settings);",
                 $"{__}validator?.Constructor((nameof(settings), settings));",
+                $"{__}var itemsImpl = itemsImplBuilder(settings.Settings);",
                 $"{__}Table =",
                 $"{__}{__}new TwoDimensionalList<{modelInfo.SettingsInterfaceInfo.SettingsInterfaceNameWithoutIOKeyword}, {modelInfo.RowType}, {modelInfo.FixedLengthRowType}, {modelInfo.RowSettingsType}, {modelInfo.ElementType}, {modelInfo.ElementSettingsType}>(",
                 $"{__}{__}{__}itemsImpl,",
@@ -229,7 +240,7 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                 $"{__}{__}{__}{__}BuildRowSettingsFromRowIndex,",
                 $"{__}{__}{__}{__}BuildRowFromSettings,",
                 $"{__}{__}{__}{__}BuildListElementFromSetting,",
-                $"{__}{__}{__}{__}BuildValidator(settings, itemsImpl)",
+                $"{__}{__}{__}{__}validator",
                 $"{__}{__}{__})",
                 $"{__}{__}{__}{{",
                 $"{__}{__}{__}{__}MaxRowCapacity = {maxRowCapacity},",

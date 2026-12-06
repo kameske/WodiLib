@@ -105,6 +105,42 @@ namespace WodiLib.Sys
         ///     値が変化する場合、プロパティ変更通知イベントを発火させる。
         /// </summary>
         /// <remarks>
+        ///     値が変化しているかどうかは <paramref name="isSame"/> で判定する。<br/>
+        ///     例えば <see cref="object.ReferenceEquals"/> を指定すると、
+        ///     値が等しくても別のインスタンスであれば差し替える。
+        /// </remarks>
+        /// <param name="source">値を設定する変数</param>
+        /// <param name="value">設定する値</param>
+        /// <param name="isSame">変更前の値と設定する値が同じとみなせる場合に <see langword="true"/> を返す関数</param>
+        /// <param name="beforeNotify">
+        ///     値を変更した場合に、変更通知の直前に実行する処理（引数は変更前の値と変更後の値）。<br/>
+        ///     値を変更しなかった場合は実行しない。
+        /// </param>
+        /// <param name="propertyName">プロパティ名</param>
+        /// <typeparam name="T">値型</typeparam>
+        /// <returns>値を変更した場合 <see langword="true"/></returns>
+        protected bool SetField<T>(
+            ref T source,
+            T value,
+            Func<T, T, bool> isSame,
+            Action<T, T>? beforeNotify = null,
+            [CallerMemberName] string propertyName = ""
+        )
+        {
+            if (isSame(source, value)) return false;
+
+            var oldValue = source;
+            source = value;
+            beforeNotify?.Invoke(oldValue, value);
+            NotifyPropertyChanged(propertyName);
+            return true;
+        }
+
+        /// <summary>
+        ///     フィールドに要素をセットする。
+        ///     値が変化する場合、プロパティ変更通知イベントを発火させる。
+        /// </summary>
+        /// <remarks>
         ///     値が変更しているかどうかは
         ///     <ul>
         ///         <li>

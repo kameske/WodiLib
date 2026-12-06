@@ -25,16 +25,20 @@ namespace WodiLib.IO
         /// <returns>
         ///     <see cref="DatabaseFieldType"/>
         /// </returns>
-        /// <exception cref="ArgumentException">存在しない値の場合。</exception>
+        /// <exception cref="ArgumentOutOfRangeException">存在しない値の場合。</exception>
         public static DatabaseFieldType FromSettingsValue(int value)
         {
             try
             {
                 return DatabaseFieldType.AllItems.First(x => x.Code == value.SubInt(3, 1));
             }
-            catch (Exception)
+            catch
             {
-                throw new ArgumentException($"{nameof(DatabaseFieldType)}の取得に失敗しました。条件値：{value}");
+                throw new ArgumentOutOfRangeException(
+                    nameof(value),
+                    value,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(DatabaseFieldType), "設定値")
+                );
             }
         }
     }

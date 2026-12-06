@@ -34,6 +34,15 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                     $"{modelInfo.Accessibility} {modelInfo.AbstractKeyword}partial record {modelInfo.SettingsDtoInfo.SettingsDtoName}(IList<{modelInfo.RowSettingsType}> Settings) : {modelInfo.SettingsDtoInfo.ExtendsSettingsDto}",
                     $"{{",
                 },
+                SourceTextFormatter.If(
+                    modelInfo.DtoRemarks != "",
+                    new[]
+                    {
+                        $"/// <remarks>",
+                        $"/// {__}{modelInfo.DtoRemarks}",
+                        $"/// </remarks>",
+                    }
+                ),
                 SourceTextFormatter.Format(
                     $"{__}",
                     modelInfo.Members.SettingsProperties.SelectMany(p => p.ImplementationRecordCode).ToArray()

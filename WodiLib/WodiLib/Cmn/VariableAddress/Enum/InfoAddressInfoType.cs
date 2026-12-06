@@ -109,6 +109,9 @@ namespace WodiLib.Cmn
         /// </summary>
         /// <param name="code">コード値</param>
         /// <returns>インスタンス</returns>
+        /// <exception cref="ArgumentOutOfRangeException">
+        ///     指定された <paramref name="code"/> が <see cref="InfoAddressInfoType"/> の値として不適切な場合。
+        /// </exception>
         public static InfoAddressInfoType FromCode(int code)
         {
             // Empty判定
@@ -118,9 +121,13 @@ namespace WodiLib.Cmn
             {
                 return AllItems.First(x => x.Code == code);
             }
-            catch (InvalidOperationException e)
+            catch
             {
-                throw new ArgumentOutOfRangeException(null, e);
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(InfoAddressInfoType), "コード値")
+                );
             }
         }
     }

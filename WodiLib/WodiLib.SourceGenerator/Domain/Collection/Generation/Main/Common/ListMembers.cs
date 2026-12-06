@@ -7,11 +7,6 @@
 // ========================================
 
 using System.Collections.Generic;
-using System.Linq;
-using Microsoft.CodeAnalysis;
-using WodiLib.SourceGenerator.Core.Extensions;
-using WodiLib.SourceGenerator.Domain.Collection.Generation.PostInitAction.Attributes;
-using WodiLib.SourceGenerator.Domain.Model.Generation.PostInitAction.Attributes;
 
 namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
 {
@@ -25,8 +20,8 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
 
         public readonly List<ModelSettingsPropertyDefinition> SettingsProperties = new();
 
-        public void Initialize(
-            INamedTypeSymbol currentSymbol,
+        public void InitializeFromData(
+            IEnumerable<ListMemberData> memberDataArray,
             string listClassNameWithoutInOutKeyword,
             string settingsInterfaceNameWithoutInOutKeyword
         )
@@ -37,167 +32,189 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
             FixedLengthListProperties.Clear();
             SettingsProperties.Clear();
 
-            foreach (var member in currentSymbol.GetMembers())
+            foreach (var memberData in memberDataArray)
             {
-                if (member.IsStatic) continue;
-
-                switch (member)
+                switch (memberData.Kind)
                 {
-                    case IMethodSymbol methodSymbol:
-                    {
-                        // ImmutableMethodAttribute 探索
-                        var findMutableMethodAttrResult = methodSymbol.GetAttributes()
-                            .FirstOrDefault(attr => attr.AttributeClass?.FullName()
-                                                    == ImmutableMethodAttribute.Instance.TypeFullName
-                            );
-                        if (findMutableMethodAttrResult is not null)
-                        {
-                            var accessibility =
-                                findMutableMethodAttrResult.GetPropertyData<string>(
-                                    nameof(ImmutableMethodAttribute.Accessibility)
-                                )!;
-                            this.ReadOnlyListMethods.Add(
-                                new MethodDefinition(
-                                    methodSymbol,
-                                    accessibility
-                                )
-                            );
-                        }
-
-                        // FixedLengthListMethodAttribute 探索
-                        var findFixedMethodAttrResult = methodSymbol.GetAttributes()
-                            .FirstOrDefault(attr => attr.AttributeClass?.FullName()
-                                                    == FixedLengthListMethodAttribute.Instance.TypeFullName
-                            );
-                        if (findFixedMethodAttrResult is not null)
-                        {
-                            var accessibility =
-                                findFixedMethodAttrResult.GetPropertyData<string>(
-                                    nameof(FixedLengthListMethodAttribute.Accessibility)
-                                )!;
-                            this.FixedLengthListMethods.Add(
-                                new MethodDefinition(
-                                    methodSymbol,
-                                    accessibility
-                                )
-                            );
-                        }
-
+                    case ListMemberKind.ReadOnlyListMethod:
+                        ReadOnlyListMethods.Add(new MethodDefinition(memberData.MethodData!));
                         break;
-                    }
-                    case IPropertySymbol propertySymbol:
-                    {
-                        // ImmutablePropertyAttribute 探索
-                        var findImmutablePropertyAttrResult = propertySymbol.GetAttributes()
-                            .FirstOrDefault(attr => attr.AttributeClass?.FullName()
-                                                    == ImmutablePropertyAttribute.Instance.TypeFullName
-                            );
-                        if (findImmutablePropertyAttrResult is not null)
-                        {
-                            // 戻り値の型情報
-                            var returnType =
-                                findImmutablePropertyAttrResult.GetPropertyData<INamedTypeSymbol?>(
-                                    nameof(ImmutablePropertyAttribute.ReturnType)
-                                );
-                            // アクセシビリティ
-                            var accessibility =
-                                findImmutablePropertyAttrResult.GetPropertyData<string>(
-                                    nameof(ImmutablePropertyAttribute.Accessibility)
-                                )!;
-                            this.ReadOnlyListProperties.Add(
-                                new ModelPropertyDefinition(
-                                    propertySymbol,
-                                    returnType,
-                                    accessibility,
-                                    setterAccessibility: "NONE"
-                                )
-                            );
-                        }
 
-                        // FixedLengthListPropertyAttribute 探索
-                        var findFixedPropertyAttrResult = propertySymbol.GetAttributes()
-                            .FirstOrDefault(attr => attr.AttributeClass?.FullName()
-                                                    == FixedLengthListPropertyAttribute.Instance.TypeFullName
-                            );
-                        if (findFixedPropertyAttrResult is not null)
-                        {
-                            // 戻り値の型情報
-                            var returnType =
-                                findFixedPropertyAttrResult.GetPropertyData<INamedTypeSymbol?>(
-                                    nameof(FixedLengthListPropertyAttribute.ReturnType)
-                                );
-                            // アクセシビリティ
-                            var accessibility =
-                                findFixedPropertyAttrResult.GetPropertyData<string>(
-                                    nameof(FixedLengthListPropertyAttribute.Accessibility)
-                                )!;
-                            // setter アクセシビリティ
-                            var setterAccessibility =
-                                findFixedPropertyAttrResult.GetPropertyData<string>(
-                                    nameof(FixedLengthListPropertyAttribute.SetterAccessibility)
-                                )!;
-                            this.FixedLengthListProperties.Add(
-                                new ModelPropertyDefinition(
-                                    propertySymbol,
-                                    returnType,
-                                    accessibility,
-                                    setterAccessibility
-                                )
-                            );
-                        }
-
-                        // SettingsPropertyAttribute 探索
-                        var findModelCorePropertyAttrResult = propertySymbol.GetAttributes()
-                            .FirstOrDefault(attr => attr.AttributeClass?.FullName()
-                                                    == SettingsPropertyAttribute.Instance.TypeFullName
-                            );
-                        if (findModelCorePropertyAttrResult is not null)
-                        {
-                            var defaultValue =
-                                findModelCorePropertyAttrResult.GetPropertyData<string?>(
-                                    nameof(SettingsPropertyAttribute.DefaultValue)
-                                )
-                                ?? "default";
-                            var forceAbstract =
-                                findModelCorePropertyAttrResult.GetPropertyData<bool?>(
-                                    nameof(SettingsPropertyAttribute.ForceAbstract)
-                                )
-                                ?? false;
-                            var forceVirtual =
-                                findModelCorePropertyAttrResult.GetPropertyData<bool?>(
-                                    nameof(SettingsPropertyAttribute.ForceVirtual)
-                                )
-                                ?? false;
-                            var setterAccessibility =
-                                findModelCorePropertyAttrResult.GetPropertyData<string?>(
-                                    nameof(SettingsPropertyAttribute.SetterAccessibility)
-                                )
-                                ?? "public";
-
-                            // 戻り値の型情報
-                            var returnType =
-                                findModelCorePropertyAttrResult.GetPropertyData<INamedTypeSymbol?>(
-                                    nameof(SettingsPropertyAttribute.ReturnType)
-                                );
-                            this.SettingsProperties.Add(
-                                new ModelSettingsPropertyDefinition(
-                                    propertySymbol,
-                                    returnType ?? propertySymbol.Type,
-                                    returnType is not null,
-                                    listClassNameWithoutInOutKeyword,
-                                    settingsInterfaceNameWithoutInOutKeyword,
-                                    defaultValue,
-                                    forceAbstract,
-                                    forceVirtual,
-                                    setterAccessibility
-                                )
-                            );
-                        }
-
+                    case ListMemberKind.FixedLengthListMethod:
+                        FixedLengthListMethods.Add(new MethodDefinition(memberData.MethodData!));
                         break;
-                    }
+
+                    case ListMemberKind.ReadOnlyListProperty:
+                        ReadOnlyListProperties.Add(new ModelPropertyDefinition(memberData.PropertyData!));
+                        break;
+
+                    case ListMemberKind.FixedLengthListProperty:
+                        FixedLengthListProperties.Add(new ModelPropertyDefinition(memberData.PropertyData!));
+                        break;
+
+                    case ListMemberKind.SettingsProperty:
+                        SettingsProperties.Add(
+                            new ModelSettingsPropertyDefinition(
+                                memberData.SettingsPropertyData!,
+                                listClassNameWithoutInOutKeyword,
+                                settingsInterfaceNameWithoutInOutKeyword
+                            )
+                        );
+                        break;
                 }
             }
         }
+    }
+
+    /// <summary>
+    ///     <see cref="ListMembers"/> に情報を詰めるためのDTO。
+    /// </summary>
+    internal class ListMemberData
+    {
+        public ListMemberKind Kind { get; }
+        public MethodData? MethodData { get; }
+        public PropertyData? PropertyData { get; }
+        public SettingsPropertyData? SettingsPropertyData { get; }
+
+        public ListMemberData(
+            ListMemberKind kind,
+            MethodData? methodData,
+            PropertyData? propertyData,
+            SettingsPropertyData? settingsPropertyData = null
+        )
+        {
+            Kind = kind;
+            MethodData = methodData;
+            PropertyData = propertyData;
+            SettingsPropertyData = settingsPropertyData;
+        }
+    }
+
+    internal class SettingsPropertyData
+    {
+        public string Name { get; }
+        public string ReturnTypeFullName { get; }
+        public bool IsOverrideReturnType { get; }
+        public bool IsNullable { get; }
+        public bool IsAbstract { get; }
+        public bool IsVirtual { get; }
+        public bool IsOverride { get; }
+        public string DefaultValue { get; }
+        public bool ForceAbstract { get; }
+        public bool ForceVirtual { get; }
+        public string SetterAccessibility { get; }
+        public string[] PreservedAttributes { get; }
+
+        public SettingsPropertyData(
+            string name,
+            string returnTypeFullName,
+            bool isOverrideReturnType,
+            bool isNullable,
+            bool isAbstract,
+            bool isVirtual,
+            bool isOverride,
+            string defaultValue,
+            bool forceAbstract,
+            bool forceVirtual,
+            string setterAccessibility,
+            string[] preservedAttributes
+        )
+        {
+            Name = name;
+            ReturnTypeFullName = returnTypeFullName;
+            IsOverrideReturnType = isOverrideReturnType;
+            IsNullable = isNullable;
+            IsAbstract = isAbstract;
+            IsVirtual = isVirtual;
+            IsOverride = isOverride;
+            DefaultValue = defaultValue;
+            ForceAbstract = forceAbstract;
+            ForceVirtual = forceVirtual;
+            SetterAccessibility = setterAccessibility;
+            PreservedAttributes = preservedAttributes;
+        }
+    }
+
+    internal class PropertyData
+    {
+        public string Name { get; }
+        public string Accessibility { get; }
+        public string ReturnTypeFullName { get; }
+        public string SetterAccessibility { get; }
+        public string[] PreservedAttributes { get; }
+        public string MutableClassName { get; }
+
+        public PropertyData(
+            string name,
+            string accessibility,
+            string returnTypeFullName,
+            string setterAccessibility,
+            string[] preservedAttributes,
+            string mutableClassName
+        )
+        {
+            Name = name;
+            Accessibility = accessibility;
+            ReturnTypeFullName = returnTypeFullName;
+            SetterAccessibility = setterAccessibility;
+            PreservedAttributes = preservedAttributes;
+            MutableClassName = mutableClassName;
+        }
+    }
+
+    internal class MethodData
+    {
+        public string Name { get; }
+        public string Accessibility { get; }
+        public string ReturnTypeFullName { get; }
+        public bool IsNullableReturn { get; }
+        public bool IsAbstract { get; }
+        public string[] TypeParams { get; }
+        public MethodParamData[] Params { get; }
+        public string[] PreservedAttributes { get; }
+
+        public MethodData(
+            string name,
+            string accessibility,
+            string returnTypeFullName,
+            bool isNullableReturn,
+            bool isAbstract,
+            string[] typeParams,
+            MethodParamData[] paramInfos,
+            string[] preservedAttributes
+        )
+        {
+            Name = name;
+            Accessibility = accessibility;
+            ReturnTypeFullName = returnTypeFullName;
+            IsNullableReturn = isNullableReturn;
+            IsAbstract = isAbstract;
+            TypeParams = typeParams;
+            Params = paramInfos;
+            PreservedAttributes = preservedAttributes;
+        }
+    }
+
+    internal class MethodParamData
+    {
+        public string Name { get; }
+        public string TypeName { get; }
+        public string RefKindPrefix { get; }
+
+        public MethodParamData(string name, string typeName, string refKindPrefix)
+        {
+            Name = name;
+            TypeName = typeName;
+            RefKindPrefix = refKindPrefix;
+        }
+    }
+
+    internal enum ListMemberKind
+    {
+        ReadOnlyListMethod,
+        FixedLengthListMethod,
+        ReadOnlyListProperty,
+        FixedLengthListProperty,
+        SettingsProperty,
     }
 }

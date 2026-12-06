@@ -632,19 +632,19 @@ namespace WodiLib.IO
 
             if (numbers.Count > 0)
             {
-                WodiLibLogger.Warning($"特殊設定タイプ：{type}：指定されている数値パラメータが無視されます。");
+                WodiLibLogger.GetInstance().Warning($"特殊設定タイプ：{type}：指定されている数値パラメータが無視されます。");
                 for (var i = 0; i < numbers.Count; i++)
                 {
-                    WodiLibLogger.Warning($"  数値パラメータ{i,2}：{numbers[i]}");
+                    WodiLibLogger.GetInstance().Warning($"  数値パラメータ{i,2}：{numbers[i]}");
                 }
             }
 
             if (descriptions.Count > 0)
             {
-                WodiLibLogger.Warning($"特殊設定タイプ：{type}：指定されている文字列パラメータが無視されます。");
+                WodiLibLogger.GetInstance().Warning($"特殊設定タイプ：{type}：指定されている文字列パラメータが無視されます。");
                 for (var i = 0; i < descriptions.Count; i++)
                 {
-                    WodiLibLogger.Warning($"  文字列パラメータ{i,2}：{descriptions[i]}");
+                    WodiLibLogger.GetInstance().Warning($"  文字列パラメータ{i,2}：{descriptions[i]}");
                 }
             }
 
@@ -679,19 +679,19 @@ namespace WodiLib.IO
 
             if (numbers.Count > 1)
             {
-                WodiLibLogger.Warning($"特殊設定タイプ：{type}：指定されている数値パラメータが無視されます。");
+                WodiLibLogger.GetInstance().Warning($"特殊設定タイプ：{type}：指定されている数値パラメータが無視されます。");
                 for (var i = 1; i < numbers.Count; i++)
                 {
-                    WodiLibLogger.Warning($"  数値パラメータ{i,2}：{numbers[i]}");
+                    WodiLibLogger.GetInstance().Warning($"  数値パラメータ{i,2}：{numbers[i]}");
                 }
             }
 
             if (descriptions.Count > 1)
             {
-                WodiLibLogger.Warning($"特殊設定タイプ：{type}：指定されている文字列パラメータが無視されます。");
+                WodiLibLogger.GetInstance().Warning($"特殊設定タイプ：{type}：指定されている文字列パラメータが無視されます。");
                 for (var i = 1; i < descriptions.Count; i++)
                 {
-                    WodiLibLogger.Warning($"  文字列パラメータ{i,2}：{descriptions[i]}");
+                    WodiLibLogger.GetInstance().Warning($"  文字列パラメータ{i,2}：{descriptions[i]}");
                 }
             }
 
@@ -743,10 +743,10 @@ namespace WodiLib.IO
 
             if (descriptions.Count > 3)
             {
-                WodiLibLogger.Warning($"特殊設定タイプ：{type}：指定されている文字列パラメータが無視されます。");
+                WodiLibLogger.GetInstance().Warning($"特殊設定タイプ：{type}：指定されている文字列パラメータが無視されます。");
                 for (var i = 3; i < descriptions.Count; i++)
                 {
-                    WodiLibLogger.Warning($"  文字列パラメータ{i,2}：{descriptions[i]}");
+                    WodiLibLogger.GetInstance().Warning($"  文字列パラメータ{i,2}：{descriptions[i]}");
                 }
             }
 

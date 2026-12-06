@@ -101,7 +101,7 @@ namespace WodiLib.Test.Tools
         public List<string> Tags { get; } = new();
 
         public StubRestrictedCapacity2DList(IStubRestrictedCapacity2DListSettings settings)
-            : this(settings, BuildSimpleList(settings.Settings))
+            : this(settings, BuildSimpleList)
         {
             Tags = settings.Tags.ToList();
         }
@@ -189,16 +189,13 @@ namespace WodiLib.Test.Tools
         private protected IWodiLib2DListValidator<IStubRestrictedCapacity2DListSettings,
                 IStubRestrictedCapacityListSettings, IStubModelSettings>
             BuildValidator(
-                IStubRestrictedCapacity2DListSettings settings,
-                SimpleList<StubRestrictedCapacityList> itemsImpl
+                IStubRestrictedCapacity2DListSettings settings
             )
         {
             return new RestrictedCapacity2DListValidator<IStubRestrictedCapacity2DListSettings,
                 IStubRestrictedCapacityListSettings, IStubModelSettings>(
-                rowCountGetter: () => itemsImpl.Count,
-                columnCountGetter: () => itemsImpl.Count == 0
-                    ? 0
-                    : itemsImpl[0].Count,
+                rowCountGetter: () => XCount,
+                columnCountGetter: () => YCount,
                 minRowCapacityGetter: () => MinXCapacity,
                 maxRowCapacityGetter: () => MaxXCapacity,
                 minColumnCapacityGetter: () => MinYCapacity,
@@ -259,7 +256,7 @@ namespace WodiLib.Test.Tools
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="xIndex"/>, <paramref name="yIndex"/>が指定範囲外の場合。</exception>
         public WodiLib.Test.Tools.StubModel this[int xIndex, int yIndex]
         {
-            get => GetPoint(xIndex, yIndex);
+            [Pure] get => GetPoint(xIndex, yIndex);
             set => SetPoint(xIndex, yIndex, value);
         }
 
@@ -278,10 +275,12 @@ namespace WodiLib.Test.Tools
 
         private protected TwoDimensionalList<IStubRestrictedCapacity2DListSettings, WodiLib.Test.Tools.StubRestrictedCapacityList, FixedStubRestrictedCapacityList, ReadOnlyStubRestrictedCapacityList, IStubRestrictedCapacityListSettings, WodiLib.Test.Tools.StubModel, ReadOnlyStubModel, IStubModelSettings> Table { get; }
 
-        private protected StubRestrictedCapacity2DList(IStubRestrictedCapacity2DListSettings settings, SimpleList<WodiLib.Test.Tools.StubRestrictedCapacityList> itemsImpl)
+        private protected StubRestrictedCapacity2DList(IStubRestrictedCapacity2DListSettings settings, Func<IEnumerable<IStubRestrictedCapacityListSettings>, SimpleList<WodiLib.Test.Tools.StubRestrictedCapacityList>> itemsImplBuilder)
         {
-            var validator = BuildValidator(settings, itemsImpl);
+            // 要素を作る前に設定DTOを検証する（要素数が上限を超える場合などに、要素を作ってから例外にならないようにするため）
+            var validator = BuildValidator(settings);
             validator?.Constructor((nameof(settings), settings));
+            var itemsImpl = itemsImplBuilder(settings.Settings);
             Table =
                 new TwoDimensionalList<IStubRestrictedCapacity2DListSettings, WodiLib.Test.Tools.StubRestrictedCapacityList, FixedStubRestrictedCapacityList, ReadOnlyStubRestrictedCapacityList, IStubRestrictedCapacityListSettings, WodiLib.Test.Tools.StubModel, ReadOnlyStubModel, IStubModelSettings>(
                     itemsImpl,
@@ -289,7 +288,7 @@ namespace WodiLib.Test.Tools
                         BuildRowSettingsFromRowIndex,
                         BuildRowFromSettings,
                         BuildListElementFromSetting,
-                        BuildValidator(settings, itemsImpl)
+                        validator
                     )
                     {
                         MaxRowCapacity = MaxXCapacity,
@@ -1566,7 +1565,7 @@ namespace WodiLib.Test.Tools
         public WodiLib.Test.Tools.StubModel this[int xIndex, int yIndex]
         {
             [Pure]
-            get => MutableInstance[xIndex, yIndex];
+            [Pure] get => MutableInstance[xIndex, yIndex];
             set => MutableInstance[xIndex, yIndex] = value;
         }
 

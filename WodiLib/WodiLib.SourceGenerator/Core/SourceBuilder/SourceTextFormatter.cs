@@ -9,6 +9,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using WodiLib.SourceGenerator.Core.Constants;
 
 namespace WodiLib.SourceGenerator.Core.SourceBuilder
 {
@@ -23,7 +24,7 @@ namespace WodiLib.SourceGenerator.Core.SourceBuilder
         /// <param name="targets">整形対象</param>
         /// <returns>ソースコード文字列</returns>
         public static string Format(params SourceFormatTargetBlock[] targets)
-            => string.Join(Environment.NewLine, FilteredTextMany(targets));
+            => string.Join(StringConstants.NewLine, FilteredTextMany(targets));
 
         /// <summary>
         ///     整形対象文字列を整形する。

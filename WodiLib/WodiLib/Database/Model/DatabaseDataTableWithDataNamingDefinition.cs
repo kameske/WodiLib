@@ -91,12 +91,12 @@ namespace WodiLib.Database
             ThrowHelper.ValidateArgumentPropertyNotNull(
                 settings.DataTable.Settings is null,
                 nameof(settings),
-                $"{nameof(settings.DataTable)}.${nameof(settings.DataTable.Settings)}"
+                $"{nameof(settings.DataTable)}.{nameof(settings.DataTable.Settings)}"
             );
             ThrowHelper.ValidateArgumentPropertyItemsHasNotNull(
                 settings.DataTable.Settings.HasNullItem(),
                 nameof(settings),
-                $"{nameof(settings.DataTable)}.${nameof(settings.DataTable.Settings)}"
+                $"{nameof(settings.DataTable)}.{nameof(settings.DataTable.Settings)}"
             );
             ThrowHelper.ValidateArgumentPropertyNotNull(
                 settings.DataNamingDefinition is null,

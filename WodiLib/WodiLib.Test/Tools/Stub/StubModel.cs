@@ -120,7 +120,7 @@ namespace WodiLib.Test.Tools
         )]
         public string StringValue
         {
-            get => stringValue;
+            [Pure] get => stringValue;
             set => SetField(ref stringValue, value);
         }
 

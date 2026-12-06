@@ -253,7 +253,7 @@ namespace WodiLib.Database
                 }
                 else
                 {
-                    throw new JsonException($"予期しないプロパティです。(プロパティ名: {currentProperty})");
+                    throw new JsonException(ErrorMessage.JsonUnexpectedProperty(currentProperty));
                 }
             }
 
@@ -293,7 +293,7 @@ namespace WodiLib.Database
                 return CreateManualSettings(properties, propertyNames, validator);
             }
 
-            throw new JsonException($"SettingType の値が不正です。(設定値:{properties.SettingType})");
+            throw new JsonException(ErrorMessage.JsonInvalidValue("SettingType", properties.SettingType));
         }
 
         private DatabaseFieldSpecialSettingDefinitionNormalSettings CreateNormalSettings(
@@ -455,7 +455,7 @@ namespace WodiLib.Database
             }
             else
             {
-                throw new JsonException("JSONシリアル化に対応していないオブジェクトです。");
+                throw new JsonException(ErrorMessage.JsonUnsupportedObject());
             }
 
             writer.WriteEndObject();

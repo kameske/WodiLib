@@ -50,7 +50,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
         {
             staticFunctionTestHelper.StaticFuncFailure(
                 execFunc: () => DatabaseFieldTypeMapper.FromSettingsValue(value),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentOutOfRangeException))
             );
         }
 

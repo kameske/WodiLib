@@ -12,13 +12,17 @@
 
         <LangVersion>10</LangVersion>
 
-        <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
-        <CompilerGeneratedFilesOutputPath>Generated</CompilerGeneratedFilesOutputPath>
+        <!-- <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+        <CompilerGeneratedFilesOutputPath>Generated</CompilerGeneratedFilesOutputPath> -->
         <TargetFramework>net8.0</TargetFramework>
 
         <!-- SourceGenerator が出力するAttributeによって警告が発生するため抑制する -->
         <NoWarn>$(NoWarn);CS0436</NoWarn>
     </PropertyGroup>
+
+    <ItemGroup>
+        <Using Include="System.Diagnostics.Contracts"/>
+    </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="nunit" Version="3.12.0"/>

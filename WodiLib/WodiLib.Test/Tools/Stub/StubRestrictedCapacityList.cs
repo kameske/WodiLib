@@ -112,7 +112,7 @@ namespace WodiLib.Test.Tools
         public List<string> Tags { get; } = new();
 
         public StubRestrictedCapacityList(IStubRestrictedCapacityListSettings settings)
-            : this(settings, BuildSimpleList(settings.Settings), BuildItemFromSettings)
+            : this(settings, BuildSimpleList, BuildItemFromSettings)
         {
             Tags = settings.Tags.ToList();
         }
@@ -199,12 +199,11 @@ namespace WodiLib.Test.Tools
          * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
          */
         private RestrictedCapacityListValidator<IStubRestrictedCapacityListSettings, IStubModelSettings> BuildValidator(
-            IStubRestrictedCapacityListSettings _,
-            SimpleList<StubModel> itemImpl
+            IStubRestrictedCapacityListSettings _
         )
         {
             return new RestrictedCapacityListValidator<IStubRestrictedCapacityListSettings, IStubModelSettings>(
-                countGetter: () => itemImpl.Count,
+                countGetter: () => Count,
                 minCapacityGetter: GetMinCapacity,
                 maxCapacityGetter: GetMaxCapacity
             );
@@ -249,7 +248,7 @@ namespace WodiLib.Test.Tools
         public WodiLib.Test.Tools.StubModel this[int index]
         {
             [Pure]
-            get => Get(index);
+            [Pure] get => Get(index);
             set => Set(index, value);
         }
 
@@ -264,16 +263,18 @@ namespace WodiLib.Test.Tools
 
         private StubRestrictedCapacityList(
             IStubRestrictedCapacityListSettings settings,
-            SimpleList<WodiLib.Test.Tools.StubModel> itemsImpl,
+            Func<IEnumerable<IStubModelSettings>, SimpleList<WodiLib.Test.Tools.StubModel>> itemsImplBuilder,
             Func<int, IStubModelSettings, WodiLib.Test.Tools.StubModel> itemBuilder
         )
         {
-            var validator = BuildValidator(settings, itemsImpl);
+            // 要素を作る前に設定DTOを検証する（要素数が上限を超える場合などに、要素を作ってから例外にならないようにするため）
+            var validator = BuildValidator(settings);
             validator?.Constructor((nameof(settings), settings));
+            var itemsImpl = itemsImplBuilder(settings.Settings);
             Items = new ExtendedList<IStubRestrictedCapacityListSettings, WodiLib.Test.Tools.StubModel, ReadOnlyStubModel, IStubModelSettings>(
                 itemsImpl,
-                minCapacity: MaxCapacity,
-                maxCapacity: MinCapacity,
+                minCapacity: MinCapacity,
+                maxCapacity: MaxCapacity,
                 validator,
                 buildItemFromSettings: (index, modelSettings) => itemBuilder(index, modelSettings)
             );
@@ -681,7 +682,7 @@ namespace WodiLib.Test.Tools
         public WodiLib.Test.Tools.StubModel this[int index]
         {
             [Pure]
-            get => MutableInstance[index];
+            [Pure] get => MutableInstance[index];
             set => MutableInstance[index] = value;
         }
 

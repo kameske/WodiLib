@@ -57,7 +57,7 @@ namespace WodiLib.Database
         public DatabaseTypeTableList(IDatabaseTypeTableListSettings settings)
             : this(
                 ValidateInitSettings(settings),
-                BuildSimpleList(settings.Settings),
+                BuildSimpleList,
                 BuildItemFromSettings
             )
         {
@@ -67,7 +67,7 @@ namespace WodiLib.Database
         {
             ThrowHelper.ValidateArgumentNotNull(settings is null, nameof(settings));
             ThrowHelper.ValidateArgumentPropertyNotNull(
-                settings.Settings.HasNullItem(),
+                settings.Settings is null,
                 $"{nameof(settings)}",
                 $"{nameof(settings.Settings)}"
             );
@@ -105,12 +105,11 @@ namespace WodiLib.Database
          */
         private IWodiLibListValidator<IDatabaseTypeTableListSettings, IDatabaseTypeTableSettings>
             BuildValidator(
-                IDatabaseTypeTableListSettings _,
-                SimpleList<DatabaseTypeTable> itemsImpl
+                IDatabaseTypeTableListSettings _
             )
         {
             return new RestrictedCapacityListValidator<IDatabaseTypeTableListSettings, IDatabaseTypeTableSettings>(
-                countGetter: () => itemsImpl.Count,
+                countGetter: () => Count,
                 minCapacityGetter: GetMinCapacity,
                 maxCapacityGetter: GetMaxCapacity
             );

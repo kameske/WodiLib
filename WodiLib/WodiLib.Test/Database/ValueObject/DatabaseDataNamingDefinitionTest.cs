@@ -301,7 +301,7 @@ namespace WodiLib.Test.Database.ValueObject
         ///     namingType が DesignatedType の場合かつ referDatabaseDefinition が null の場合、
         ///     ArgumentNullException が発生すること。
         /// </summary>
-        [Test()]
+        [Test]
         public static void ConstructorTest_FromDatabaseDataNamingAndDataNameSpecificationDefinition_Failure_NullArgs()
         {
             var namingType = DatabaseDataNamingType.DesignatedType;

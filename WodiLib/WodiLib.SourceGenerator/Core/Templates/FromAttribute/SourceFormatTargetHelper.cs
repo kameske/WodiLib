@@ -6,9 +6,7 @@
 // see LICENSE file
 // ========================================
 
-using Microsoft.CodeAnalysis;
 using WodiLib.SourceGenerator.Core.Dtos;
-using WodiLib.SourceGenerator.Core.Extensions;
 using WodiLib.SourceGenerator.Core.SourceBuilder;
 
 namespace WodiLib.SourceGenerator.Core.Templates.FromAttribute
@@ -19,16 +17,16 @@ namespace WodiLib.SourceGenerator.Core.Templates.FromAttribute
         ///     プロパティ情報から文字列定数定義コードを生成する。
         /// </summary>
         /// <param name="propertyInfo">プロパティ情報</param>
-        /// <param name="targetAttributeData">起点となる対象属性データ</param>
+        /// <param name="typeInfo">型情報</param>
         /// <param name="isOverwrittenProperty">プロパティ上書きフラグ</param>
         /// <returns>ソース文字列情報</returns>
         public static SourceFormatTargetBlock SourceFormatTargetsClassConstant_String(
             PropertyInfo propertyInfo,
-            AttributeData targetAttributeData,
+            ExtractedTypeInfo typeInfo,
             bool? isOverwrittenProperty = null
         )
         {
-            var value = targetAttributeData.GetPropertyDataRecursive<string?>(propertyInfo.Name);
+            var value = typeInfo.GetAttr<string?>(propertyInfo.Name);
             if (value is null)
             {
                 return SourceFormatTargetBlock.Empty;
@@ -46,16 +44,16 @@ namespace WodiLib.SourceGenerator.Core.Templates.FromAttribute
         ///     プロパティ情報から文字列定数定義コードを生成する。
         /// </summary>
         /// <param name="propertyInfo">プロパティ情報</param>
-        /// <param name="targetAttributeData">起点となる対象属性データ</param>
+        /// <param name="typeInfo">型情報</param>
         /// <param name="isOverwrittenProperty">プロパティ上書きフラグ</param>
         /// <returns>ソース文字列情報</returns>
         public static SourceFormatTargetBlock SourceFormatTargetsClassConstant_Numeric(
             PropertyInfo propertyInfo,
-            AttributeData targetAttributeData,
+            ExtractedTypeInfo typeInfo,
             bool? isOverwrittenProperty = null
         )
         {
-            var value = targetAttributeData.GetPropertyDataRecursive<int?>(propertyInfo.Name);
+            var value = typeInfo.GetAttr<int?>(propertyInfo.Name);
             if (!value.HasValue)
             {
                 return SourceFormatTargetBlock.Empty;
@@ -72,16 +70,16 @@ namespace WodiLib.SourceGenerator.Core.Templates.FromAttribute
         ///     プロパティ情報から列挙値定義コードを生成する。
         /// </summary>
         /// <param name="propertyInfo">プロパティ情報</param>
-        /// <param name="targetAttributeData">起点となる対象属性データ</param>
+        /// <param name="typeInfo">型情報</param>
         /// <param name="isOverwrittenProperty">プロパティ上書きフラグ</param>
         /// <returns>ソース文字列情報</returns>
         public static SourceFormatTargetBlock SourceFormatTargetsClassConstant_Enum(
             PropertyInfo propertyInfo,
-            AttributeData targetAttributeData,
+            ExtractedTypeInfo typeInfo,
             bool? isOverwrittenProperty = null
         )
         {
-            var value = targetAttributeData.GetPropertyDataRecursive<int>(propertyInfo.Name);
+            var value = typeInfo.GetAttr<int>(propertyInfo.Name);
             return SourceFormatTargetsClassConstant(
                 propertyInfo,
                 value.ToString(),

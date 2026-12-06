@@ -440,7 +440,7 @@ namespace WodiLib.Test.Sys.Collections
             const bool canChangeSize = true;
             pureActionTestHelper.PureActionFailure(
                 instance: GetTestInstance(),
-                execAction: target => target.Reset((nameof(items), items), canChangeSize),
+                execAction: target => target.Reset((nameof(items), items)),
                 exceptionVerifier: ExceptionVerifier.IsType(typeof(InvalidOperationException))
             );
         }

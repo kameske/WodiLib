@@ -7,15 +7,18 @@
 // ========================================
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using WodiLib.SourceGenerator.Core;
+using WodiLib.SourceGenerator.Core.Dtos;
 using WodiLib.SourceGenerator.Core.Extensions;
 using WodiLib.SourceGenerator.Core.SourceAddables.PostInitialize;
 using WodiLib.SourceGenerator.Core.SourceBuilder;
 using WodiLib.SourceGenerator.Core.Templates.FromAttribute;
 using WodiLib.SourceGenerator.Domain.Collection.Generation.PostInitAction.Attributes;
+using WodiLib.SourceGenerator.Domain.Model.Generation.PostInitAction.Attributes;
 
 namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
 {
@@ -28,11 +31,90 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                 ? RestrictedCapacityListImplementTemplateAttribute.Instance
                 : FixedLengthListImplementTemplateAttribute.Instance;
 
+        /// <inheritdoc/>
+        public override IReadOnlyList<AttributePropertySpec> AttributePropertySpecs { get; }
+            = new[]
+            {
+                AttributePropertySpec.Recursive<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.Description.Name
+                ),
+                AttributePropertySpec.Recursive<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.ClassRemarks.Name
+                ),
+                AttributePropertySpec.Recursive<string>(
+                    RestrictedCapacity2DListImplementTemplateAttribute.DtoRemarks.Name
+                ),
+                AttributePropertySpec.Recursive<object>(
+                    RestrictedCapacityListImplementTemplateAttribute.MaxCapacity.Name
+                ),
+                AttributePropertySpec.Recursive<object>(
+                    RestrictedCapacityListImplementTemplateAttribute.MinCapacity.Name
+                ),
+                AttributePropertySpec.RecursiveTypeSymbol(
+                    RestrictedCapacityListImplementTemplateAttribute.ElementType.Name
+                ),
+                AttributePropertySpec.RecursiveTypeSymbol(
+                    RestrictedCapacityListImplementTemplateAttribute.ReadOnlyElementType.Name
+                ),
+                AttributePropertySpec.RecursiveTypeSymbol(
+                    RestrictedCapacityListImplementTemplateAttribute.SettingsType.Name
+                ),
+                AttributePropertySpec.RecursiveTypeSymbol(
+                    RestrictedCapacityListImplementTemplateAttribute.BaseModelClass.Name
+                ),
+                AttributePropertySpec.Recursive<bool>(
+                    RestrictedCapacityListImplementTemplateAttribute.UseConstructorExpansion.Name
+                ),
+            };
+
+        /// <inheritdoc/>
+        public override IReadOnlyList<PreComputedFlag> PreComputedFlags { get; }
+            = new[]
+            {
+                // BaseSettingsParameterTypes
+                new PreComputedFlag(
+                    PreComputedKeys.BaseSettingsParameterTypes,
+                    (typeSymbol, _) =>
+                    {
+                        if (typeSymbol.BaseType is null) return null;
+                        if (typeSymbol.BaseType.FullName().StartsWith("WodiLib.Sys.BaseModel")) return null;
+
+                        return typeSymbol.BaseType.TypeParameters.Select(t =>
+                                {
+                                    var keyword = t.Variance switch
+                                    {
+                                        VarianceKind.None => "",
+                                        VarianceKind.In => "in ",
+                                        VarianceKind.Out => "out ",
+                                        _ => "",
+                                    };
+                                    return $"{keyword}{t.Name}";
+                                }
+                            )
+                            .ToArray();
+                    }
+                ),
+                // SettingsInterface の ItemEquals メソッド本体
+                new PreComputedFlag(
+                    PreComputedKeys.SettingsInterfaceItemEqualsBody,
+                    (typeSymbol, _) =>
+                    {
+                        var className = typeSymbol.ClassName();
+                        var dtoNameBase = $"{className.Split('<')[0]}Settings";
+                        var settingsInterfaceName = $"I{dtoNameBase}";
+
+                        return GetSettingsInterfaceItemEqualsMethodBody(typeSymbol, settingsInterfaceName);
+                    }
+                ),
+                // ListMemberData の配列
+                new PreComputedFlag(
+                    PreComputedKeys.ListMemberDataList,
+                    (typeSymbol, _) => CollectListMemberDataStatic(typeSymbol)
+                ),
+            };
+
         private protected override SourceFormatTargetBlock GenerateTImportUsingSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
@@ -50,24 +132,14 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
         }
 
         private protected override SourceFormatTargetBlock GenerateTypeDefinitionSource(
-            SemanticModel semanticModel,
-            BaseTypeDeclarationSyntax typeDecl,
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData,
+            ExtractedTypeInfo typeInfo,
             ILogger logger
         )
         {
             try
             {
-                var modelInfo = BuildClassInformation(
-                    source,
-                    selfAttributeData
-                );
-                modelInfo.Members.Initialize(
-                    source,
-                    modelInfo.RestrictedCapacityListInfo.RestrictedCapacityListClassNameWithoutInOutKeyword,
-                    modelInfo.SettingsInterfaceInfo.SettingsInterfaceNameWithoutIOKeyword
-                );
+                var modelInfo = BuildClassInformation(typeInfo);
+                InitializeMembers(typeInfo, modelInfo);
 
                 return SourceTextFormatter.Format(
                     "",
@@ -97,54 +169,72 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
             }
         }
 
+        private static void InitializeMembers(ExtractedTypeInfo typeInfo, ModelInformation modelInfo)
+        {
+            var memberDataArray =
+                typeInfo.GetAttr<ListMemberData[]>(PreComputedKeys.ListMemberDataList);
+            if (memberDataArray is null) return;
+
+            modelInfo.Members.InitializeFromData(
+                memberDataArray,
+                modelInfo.RestrictedCapacityListInfo.RestrictedCapacityListClassNameWithoutInOutKeyword,
+                modelInfo.SettingsInterfaceInfo.SettingsInterfaceNameWithoutIOKeyword
+            );
+        }
+
         private ModelInformation BuildClassInformation(
-            INamedTypeSymbol source,
-            AttributeData selfAttributeData
+            ExtractedTypeInfo typeInfo
         )
         {
-            var restrictedCapacityListClassName = source.ClassName();
-            var accessibility = AccessibilityConverter.ConvertSourceText(source.DeclaredAccessibility);
-            var isAbstract = source.IsAbstract;
+            var restrictedCapacityListClassName = typeInfo.ClassName;
+            var accessibility = typeInfo.AccessibilityText;
+            var isAbstract = typeInfo.IsAbstract;
 
-            var description = selfAttributeData.GetPropertyDataRecursive<string?>(
+            var description = typeInfo.GetAttr<string>(
                                   RestrictedCapacity2DListImplementTemplateAttribute.Description.Name
                               )
                               ?? "";
 
-            var maxCapacity = selfAttributeData
-                .GetPropertyDataRecursive<object>(RestrictedCapacityListImplementTemplateAttribute.MaxCapacity.Name)
+            var classRemarks = typeInfo.GetAttr<string>(
+                                   RestrictedCapacity2DListImplementTemplateAttribute.ClassRemarks.Name
+                               )
+                               ?? "";
+
+            var dtoRemarks = typeInfo.GetAttr<string>(
+                                 RestrictedCapacity2DListImplementTemplateAttribute.DtoRemarks.Name
+                             )
+                             ?? "";
+
+            var maxCapacity = typeInfo
+                .GetAttr<object>(RestrictedCapacityListImplementTemplateAttribute.MaxCapacity.Name)
                 ?.ToString()!;
-            var minCapacity = selfAttributeData
-                .GetPropertyDataRecursive<object>(RestrictedCapacityListImplementTemplateAttribute.MinCapacity.Name)
+            var minCapacity = typeInfo
+                .GetAttr<object>(RestrictedCapacityListImplementTemplateAttribute.MinCapacity.Name)
                 ?.ToString()!;
 
-            var elementType = selfAttributeData
-                .GetPropertyDataRecursive<INamedTypeSymbol?>(
+            var elementType = typeInfo
+                .GetAttr<string>(
                     RestrictedCapacityListImplementTemplateAttribute.ElementType.Name
-                )
-                ?.FullName()!;
+                )!;
             var readOnlyElementType =
-                selfAttributeData.GetPropertyDataRecursive<INamedTypeSymbol?>(
-                        RestrictedCapacityListImplementTemplateAttribute.ReadOnlyElementType.Name
-                    )
-                    ?.FullName()
+                typeInfo.GetAttr<string>(
+                    RestrictedCapacityListImplementTemplateAttribute.ReadOnlyElementType.Name
+                )
                 ?? elementType;
             var settingsType =
-                selfAttributeData
-                    .GetPropertyDataRecursive<INamedTypeSymbol?>(
+                typeInfo
+                    .GetAttr<string>(
                         RestrictedCapacityListImplementTemplateAttribute.SettingsType.Name
                     )
-                    ?.FullName()
                 ?? elementType;
 
-            var baseModelClass = selfAttributeData
-                .GetPropertyDataRecursive<INamedTypeSymbol?>(
+            var baseModelClass = typeInfo
+                .GetAttr<string>(
                     RestrictedCapacityListImplementTemplateAttribute.BaseModelClass.Name
-                )
-                ?.FullName();
+                );
 
-            var useConstructorExpansion = selfAttributeData
-                .GetPropertyDataRecursive<bool>(
+            var useConstructorExpansion = typeInfo
+                .GetAttr<bool>(
                     RestrictedCapacityListImplementTemplateAttribute.UseConstructorExpansion.Name
                 );
 
@@ -169,24 +259,8 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
 
             var settingsDtoName = dtoNameBase;
 
-            var baseSettingsParameterTypes = source.BaseType is not null
-                                             && source.BaseType.FullName()
-                                                 .StartsWith("WodiLib.Sys.BaseModel")
-                ? null
-                : source.BaseType!.TypeParameters.Select(t =>
-                        {
-                            var keyword = t.Variance switch
-                            {
-                                VarianceKind.None => "",
-                                VarianceKind.In => "in ",
-                                VarianceKind.Out => "out ",
-                                _ => "",
-                            };
-
-                            return $"{keyword}{t.Name}";
-                        }
-                    )
-                    .ToArray();
+            var baseSettingsParameterTypes =
+                typeInfo.GetAttr<string[]>(PreComputedKeys.BaseSettingsParameterTypes);
 
             var joinedBaseSettingsParameterTypes =
                 baseSettingsParameterTypes is not null
@@ -212,7 +286,11 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
             // 設定DTOに同じ内容で実装する。
             // ターゲットとなるItemEqualsメソッドが未実装の場合、NotImplementedException を投げるようにする
             var settingsInterfaceCompareCode =
-                GetSettingsInterfaceItemEqualsMethodBody(source, settingsInterfaceName);
+                typeInfo.GetAttr<string>(PreComputedKeys.SettingsInterfaceItemEqualsBody)
+                ?? @$"public bool ItemEquals({settingsInterfaceName}? other)
+        {{
+            throw new System.NotImplementedException();
+        }}";
 
             return new ModelInformation(
                 !IsRestrictedCapacityList,
@@ -220,6 +298,8 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                 readOnlyElementType,
                 settingsType,
                 description,
+                classRemarks,
+                dtoRemarks,
                 accessibility,
                 isExtendClass,
                 isAbstract,
@@ -287,12 +367,313 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
         }}";
         }
 
+        /// <summary>
+        ///     ListMemberData を収集する（PreComputedFlag 内で使用）
+        /// </summary>
+        internal static ListMemberData[] CollectListMemberDataStatic(INamedTypeSymbol currentSymbol)
+            => CollectListMemberData(currentSymbol);
+
+        private static ListMemberData[] CollectListMemberData(INamedTypeSymbol currentSymbol)
+        {
+            var result = new List<ListMemberData>();
+
+            foreach (var member in currentSymbol.GetMembers())
+            {
+                if (member.IsStatic) continue;
+
+                switch (member)
+                {
+                    case IMethodSymbol methodSymbol:
+                    {
+                        // ImmutableMethodAttribute 探索
+                        var findMutableMethodAttrResult = methodSymbol.GetAttributes()
+                            .FirstOrDefault(attr => attr.AttributeClass?.FullName()
+                                                    == ImmutableMethodAttribute.Instance.TypeFullName
+                            );
+                        if (findMutableMethodAttrResult is not null)
+                        {
+                            var accessibility =
+                                findMutableMethodAttrResult.GetPropertyData<string>(
+                                    nameof(ImmutableMethodAttribute.Accessibility)
+                                )!;
+
+                            var returnTypeFullName = methodSymbol.ReturnType.FullName();
+                            var isNullableReturn =
+                                methodSymbol.ReturnType.NullableAnnotation == NullableAnnotation.Annotated;
+                            var isAbstract = methodSymbol.IsAbstract;
+                            var typeParams = methodSymbol.TypeParameters.Select(t => t.Name).ToArray();
+                            var paramInfos = methodSymbol.Parameters.Select(p =>
+                                    {
+                                        var refKind = p.RefKind switch
+                                        {
+                                            RefKind.Out => "out ",
+                                            RefKind.Ref => "ref ",
+                                            _ => "",
+                                        };
+                                        return new MethodParamData(p.Name, p.Type.ToString(), refKind);
+                                    }
+                                )
+                                .ToArray();
+                            var preservedAttributes = methodSymbol.GetAttributes()
+                                .Select(a => a.ConvertAttributeToString())
+                                .Where(s => !string.IsNullOrEmpty(s))
+                                .ToArray();
+
+                            result.Add(
+                                new ListMemberData(
+                                    ListMemberKind.ReadOnlyListMethod,
+                                    new MethodData(
+                                        methodSymbol.Name,
+                                        accessibility,
+                                        returnTypeFullName,
+                                        isNullableReturn,
+                                        isAbstract,
+                                        typeParams,
+                                        paramInfos,
+                                        preservedAttributes
+                                    ),
+                                    null
+                                )
+                            );
+                        }
+
+                        // FixedLengthListMethodAttribute 探索
+                        var findFixedMethodAttrResult = methodSymbol.GetAttributes()
+                            .FirstOrDefault(attr => attr.AttributeClass?.FullName()
+                                                    == FixedLengthListMethodAttribute.Instance.TypeFullName
+                            );
+                        if (findFixedMethodAttrResult is not null)
+                        {
+                            var accessibility =
+                                findFixedMethodAttrResult.GetPropertyData<string>(
+                                    nameof(FixedLengthListMethodAttribute.Accessibility)
+                                )!;
+
+                            var returnTypeFullName = methodSymbol.ReturnType.FullName();
+                            var isNullableReturn =
+                                methodSymbol.ReturnType.NullableAnnotation == NullableAnnotation.Annotated;
+                            var isAbstract = methodSymbol.IsAbstract;
+                            var typeParams = methodSymbol.TypeParameters.Select(t => t.Name).ToArray();
+                            var paramInfos = methodSymbol.Parameters.Select(p =>
+                                    {
+                                        var refKind = p.RefKind switch
+                                        {
+                                            RefKind.Out => "out ",
+                                            RefKind.Ref => "ref ",
+                                            _ => "",
+                                        };
+                                        return new MethodParamData(p.Name, p.Type.ToString(), refKind);
+                                    }
+                                )
+                                .ToArray();
+                            var preservedAttributes = methodSymbol.GetAttributes()
+                                .Select(a => a.ConvertAttributeToString())
+                                .Where(s => !string.IsNullOrEmpty(s))
+                                .ToArray();
+
+                            result.Add(
+                                new ListMemberData(
+                                    ListMemberKind.FixedLengthListMethod,
+                                    new MethodData(
+                                        methodSymbol.Name,
+                                        accessibility,
+                                        returnTypeFullName,
+                                        isNullableReturn,
+                                        isAbstract,
+                                        typeParams,
+                                        paramInfos,
+                                        preservedAttributes
+                                    ),
+                                    null
+                                )
+                            );
+                        }
+
+                        break;
+                    }
+                    case IPropertySymbol propertySymbol:
+                    {
+                        // ImmutablePropertyAttribute 探索
+                        var findImmutablePropertyAttrResult = propertySymbol.GetAttributes()
+                            .FirstOrDefault(attr => attr.AttributeClass?.FullName()
+                                                    == ImmutablePropertyAttribute.Instance.TypeFullName
+                            );
+                        if (findImmutablePropertyAttrResult is not null)
+                        {
+                            var returnType =
+                                findImmutablePropertyAttrResult.GetPropertyData<INamedTypeSymbol?>(
+                                    nameof(ImmutablePropertyAttribute.ReturnType)
+                                );
+                            var accessibility =
+                                findImmutablePropertyAttrResult.GetPropertyData<string>(
+                                    nameof(ImmutablePropertyAttribute.Accessibility)
+                                )!;
+                            var isNullableReturn =
+                                (returnType ?? propertySymbol.Type).NullableAnnotation == NullableAnnotation.Annotated;
+                            var returnTypeFullName = (returnType?.FullName() ?? propertySymbol.Type.FullName())
+                                                     + (isNullableReturn
+                                                         ? "?"
+                                                         : "");
+                            var preservedAttributes = propertySymbol.GetAttributes()
+                                .Select(a => a.ConvertAttributeToString())
+                                .Where(s => !string.IsNullOrEmpty(s))
+                                .ToArray();
+
+                            result.Add(
+                                new ListMemberData(
+                                    ListMemberKind.ReadOnlyListProperty,
+                                    null,
+                                    new PropertyData(
+                                        propertySymbol.Name,
+                                        accessibility,
+                                        returnTypeFullName,
+                                        "NONE",
+                                        preservedAttributes,
+                                        mutableClassName: currentSymbol.Name
+                                    )
+                                )
+                            );
+                        }
+
+                        // FixedLengthListPropertyAttribute 探索
+                        var findFixedPropertyAttrResult = propertySymbol.GetAttributes()
+                            .FirstOrDefault(attr => attr.AttributeClass?.FullName()
+                                                    == FixedLengthListPropertyAttribute.Instance.TypeFullName
+                            );
+                        if (findFixedPropertyAttrResult is not null)
+                        {
+                            var returnType =
+                                findFixedPropertyAttrResult.GetPropertyData<INamedTypeSymbol?>(
+                                    nameof(FixedLengthListPropertyAttribute.ReturnType)
+                                );
+                            var accessibility =
+                                findFixedPropertyAttrResult.GetPropertyData<string>(
+                                    nameof(FixedLengthListPropertyAttribute.Accessibility)
+                                )!;
+                            var setterAccessibility =
+                                findFixedPropertyAttrResult.GetPropertyData<string>(
+                                    nameof(FixedLengthListPropertyAttribute.SetterAccessibility)
+                                )!;
+                            var isNullableReturn =
+                                (returnType ?? propertySymbol.Type).NullableAnnotation == NullableAnnotation.Annotated;
+                            var returnTypeFullName = (returnType?.FullName() ?? propertySymbol.Type.FullName())
+                                                     + (isNullableReturn
+                                                         ? "?"
+                                                         : "");
+                            var preservedAttributes = propertySymbol.GetAttributes()
+                                .Select(a => a.ConvertAttributeToString())
+                                .Where(s => !string.IsNullOrEmpty(s))
+                                .ToArray();
+
+                            result.Add(
+                                new ListMemberData(
+                                    ListMemberKind.FixedLengthListProperty,
+                                    null,
+                                    new PropertyData(
+                                        propertySymbol.Name,
+                                        accessibility,
+                                        returnTypeFullName,
+                                        setterAccessibility,
+                                        preservedAttributes,
+                                        mutableClassName: currentSymbol.Name
+                                    )
+                                )
+                            );
+                        }
+
+                        // SettingsPropertyAttribute 探索
+                        var findModelCorePropertyAttrResult = propertySymbol.GetAttributes()
+                            .FirstOrDefault(attr => attr.AttributeClass?.FullName()
+                                                    == SettingsPropertyAttribute.Instance.TypeFullName
+                            );
+                        if (findModelCorePropertyAttrResult is not null)
+                        {
+                            var defaultValue =
+                                findModelCorePropertyAttrResult.GetPropertyData<string?>(
+                                    nameof(SettingsPropertyAttribute.DefaultValue)
+                                )
+                                ?? "default";
+                            var forceAbstract =
+                                findModelCorePropertyAttrResult.GetPropertyData<bool?>(
+                                    nameof(SettingsPropertyAttribute.ForceAbstract)
+                                )
+                                ?? false;
+                            var forceVirtual =
+                                findModelCorePropertyAttrResult.GetPropertyData<bool?>(
+                                    nameof(SettingsPropertyAttribute.ForceVirtual)
+                                )
+                                ?? false;
+                            var setterAccessibility =
+                                findModelCorePropertyAttrResult.GetPropertyData<string?>(
+                                    nameof(SettingsPropertyAttribute.SetterAccessibility)
+                                )
+                                ?? "public";
+
+                            var returnType =
+                                findModelCorePropertyAttrResult.GetPropertyData<INamedTypeSymbol?>(
+                                    nameof(SettingsPropertyAttribute.ReturnType)
+                                );
+
+                            var actualReturnType = returnType ?? propertySymbol.Type;
+                            var returnTypeFullName = actualReturnType.FullName();
+                            var isOverrideReturnType = returnType is not null;
+                            var isNullable = actualReturnType.NullableAnnotation == NullableAnnotation.Annotated;
+
+                            var preservedAttributes = propertySymbol.GetAttributes()
+                                .Select(a => a.ConvertAttributeToString())
+                                .Where(s => !string.IsNullOrEmpty(s))
+                                .ToArray();
+
+                            result.Add(
+                                new ListMemberData(
+                                    ListMemberKind.SettingsProperty,
+                                    null,
+                                    null,
+                                    new SettingsPropertyData(
+                                        propertySymbol.Name,
+                                        returnTypeFullName,
+                                        isOverrideReturnType,
+                                        isNullable,
+                                        propertySymbol.IsAbstract,
+                                        propertySymbol.IsVirtual,
+                                        propertySymbol.IsOverride,
+                                        defaultValue,
+                                        forceAbstract,
+                                        forceVirtual,
+                                        setterAccessibility,
+                                        preservedAttributes
+                                    )
+                                )
+                            );
+                        }
+
+                        break;
+                    }
+                }
+            }
+
+            return result.ToArray();
+        }
+
+        #region PreComputedKeys
+
+        private static class PreComputedKeys
+        {
+            public const string BaseSettingsParameterTypes = "List_BaseSettingsParameterTypes";
+            public const string SettingsInterfaceItemEqualsBody = "List_SettingsInterfaceItemEqualsBody";
+            public const string ListMemberDataList = "List_ListMemberDataList";
+        }
+
+        #endregion
+
         private record ModelInformation(
             bool IsFixed,
             string ElementType,
             string ReadOnlyElementType,
             string ElementSettingsType,
             string Description,
+            string ClassRemarks,
+            string DtoRemarks,
             string Accessibility,
             bool IsExtendClass,
             bool IsAbstract,

@@ -30,7 +30,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
             var src = TestData.ProjectTypes;
 
             staticFunctionTestHelper.StaticFuncSuccess(
-                execFunc: () => DatabaseProjectTypeBinarySerializer.Serialize(src)
+                execFunc: () => src.Serialize()
             );
 
             // 取得した結果の正しさは IO 名前空間の Read/Write テストで検証する
@@ -49,7 +49,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
             var src = TestData.ProjectTypes[0];
 
             staticFunctionTestHelper.StaticFuncSuccess(
-                execFunc: () => DatabaseProjectTypeBinarySerializer.Serialize(src)
+                execFunc: () => src.Serialize()
             );
 
             // 取得した結果の正しさは IO 名前空間の Read/Write テストで検証する

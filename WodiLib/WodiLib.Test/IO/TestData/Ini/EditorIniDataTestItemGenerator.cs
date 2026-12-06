@@ -37,7 +37,7 @@ namespace WodiLib.Test.IO
                 EditTime = 14,
                 NotEditTime = 0,
                 IsShowDebugWindow = true,
-                LayerTransparent = LaterTransparentType.FromCode("2"),
+                LayerTransparent = LayerTransparentType.FromCode("2"),
                 EventLayerOpacity = EventLayerOpacityType.FromCode("1"),
                 CommandColorType = CommandColorType.FromCode("0"),
                 IsDrawBackgroundImage = true,
@@ -65,8 +65,8 @@ namespace WodiLib.Test.IO
                         EventCommandShortCutKey.One, EventCommandShortCutKey.One, EventCommandShortCutKey.One
                     }
                 ),
-                CommandPositionList = new ShortCutPositionList(
-                    new ShortCutPosition[]
+                CommandPositionList = new EventCommandShortCutPositionList(
+                    new EventCommandShortCutPosition[]
                     {
                         1, 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 1,
                         17, 18, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0

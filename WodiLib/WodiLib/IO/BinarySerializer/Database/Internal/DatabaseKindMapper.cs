@@ -8,6 +8,7 @@
 
 using System;
 using WodiLib.Database;
+using WodiLib.Sys;
 
 namespace WodiLib.IO
 {
@@ -23,7 +24,7 @@ namespace WodiLib.IO
         /// <returns>
         ///     <see cref="DatabaseKind"/>
         /// </returns>
-        /// <exception cref="ArgumentException">存在しない値の場合。</exception>
+        /// <exception cref="ArgumentOutOfRangeException">存在しない値の場合。</exception>
         public static DatabaseKind FromSpecialArgCode(int value)
         {
             return value switch
@@ -31,7 +32,11 @@ namespace WodiLib.IO
                 0 => DatabaseKind.System,
                 1 => DatabaseKind.User,
                 2 => DatabaseKind.Changeable,
-                _ => throw new ArgumentException($"{nameof(DatabaseKind)}の取得に失敗しました。条件値：{value}"),
+                _ => throw new ArgumentOutOfRangeException(
+                    nameof(value),
+                    value,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(DatabaseKind), "引数特殊指定値")
+                ),
             };
         }
 
@@ -42,7 +47,7 @@ namespace WodiLib.IO
         /// <returns>
         ///     <see cref="DatabaseKind"/>
         /// </returns>
-        /// <exception cref="ArgumentException">存在しない値の場合。</exception>
+        /// <exception cref="ArgumentOutOfRangeException">存在しない値の場合。</exception>
         public static DatabaseKind FromDBDataSettingTypeCode(int value)
         {
             return value switch
@@ -50,7 +55,11 @@ namespace WodiLib.IO
                 1 => DatabaseKind.System,
                 2 => DatabaseKind.User,
                 3 => DatabaseKind.Changeable,
-                _ => throw new ArgumentException($"{nameof(DatabaseKind)}の取得に失敗しました。条件値：{value}"),
+                _ => throw new ArgumentOutOfRangeException(
+                    nameof(value),
+                    value,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(DatabaseKind), "DBデータ種別設定コード")
+                ),
             };
         }
 
@@ -67,7 +76,7 @@ namespace WodiLib.IO
             if (value == DatabaseKind.System) return 1;
             if (value == DatabaseKind.User) return 2;
             if (value == DatabaseKind.Changeable) return 3;
-            throw new ArgumentException($"{nameof(DatabaseKind)}の取得に失敗しました。条件値：{value}");
+            throw new ArgumentException(ErrorMessage.FailedToGet(nameof(DatabaseKind), value));
         }
     }
 }

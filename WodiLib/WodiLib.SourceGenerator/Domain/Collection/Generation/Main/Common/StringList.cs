@@ -6,9 +6,9 @@
 // see LICENSE file
 // ========================================
 
-using System;
 using System.Collections.Generic;
 using System.Text;
+using WodiLib.SourceGenerator.Core.Constants;
 
 namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
 {
@@ -24,6 +24,16 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
             return this;
         }
 
+        public StringList AppendLine(IEnumerable<string> lines)
+        {
+            foreach (var line in lines)
+            {
+                stringBuilder.AppendLine(line);
+            }
+
+            return this;
+        }
+
         public StringList Append(string str)
         {
             stringBuilder.Append(str);
@@ -32,7 +42,7 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
 
         public StringList Append(IEnumerable<string> str)
         {
-            stringBuilder.Append(string.Join(Environment.NewLine, str));
+            stringBuilder.Append(string.Join(StringConstants.NewLine, str));
             return this;
         }
 

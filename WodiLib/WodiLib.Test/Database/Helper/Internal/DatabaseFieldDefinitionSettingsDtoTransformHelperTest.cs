@@ -71,9 +71,7 @@ namespace WodiLib.Test.Database.Helper
 
             staticFunctionTestHelper.StaticFuncSuccess(
                 execFunc: ()
-                    => DatabaseFieldDefinitionSettingsDtoTransformHelper.TransformMetadataSettings(
-                        definitionListSettings
-                    ),
+                    => definitionListSettings.TransformMetadataSettings(),
                 resultValueVerifier: ValueVerifier<IDatabaseFieldMetadataListSettings>.AreItemEquals(expected)
             );
         }
@@ -94,9 +92,7 @@ namespace WodiLib.Test.Database.Helper
 
             staticFunctionTestHelper.StaticFuncSuccess(
                 execFunc: ()
-                    => DatabaseFieldDefinitionSettingsDtoTransformHelper.TransformMetadataSettings(
-                        definitionListSettings
-                    ),
+                    => definitionListSettings.TransformMetadataSettings(),
                 resultValueVerifier: ValueVerifier<IDatabaseFieldMetadataListSettings>.AreItemEquals(expected)
             );
         }
@@ -112,9 +108,7 @@ namespace WodiLib.Test.Database.Helper
 
             staticFunctionTestHelper.StaticFuncFailure(
                 execFunc: ()
-                    => DatabaseFieldDefinitionSettingsDtoTransformHelper.TransformMetadataSettings(
-                        definitionListSettings
-                    ),
+                    => definitionListSettings.TransformMetadataSettings(),
                 exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentNullException))
             );
         }
@@ -151,7 +145,7 @@ namespace WodiLib.Test.Database.Helper
 
             staticFunctionTestHelper.StaticFuncSuccess(
                 execFunc: ()
-                    => DatabaseFieldDefinitionSettingsDtoTransformHelper.TransformMetadataSettings(definitionSettings),
+                    => definitionSettings.TransformMetadataSettings(),
                 resultValueVerifier: ValueVerifier<IDatabaseFieldMetadataSettings>.AreItemEquals(expected)
             );
         }
@@ -167,7 +161,7 @@ namespace WodiLib.Test.Database.Helper
 
             staticFunctionTestHelper.StaticFuncFailure(
                 execFunc: ()
-                    => DatabaseFieldDefinitionSettingsDtoTransformHelper.TransformMetadataSettings(definitionSettings),
+                    => definitionSettings.TransformMetadataSettings(),
                 exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentNullException))
             );
         }

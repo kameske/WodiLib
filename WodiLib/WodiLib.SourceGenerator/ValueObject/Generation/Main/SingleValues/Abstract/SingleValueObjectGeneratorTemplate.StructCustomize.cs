@@ -6,10 +6,7 @@
 // see LICENSE file
 // ========================================
 
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using WodiLib.SourceGenerator.Core;
-using WodiLib.SourceGenerator.Core.Extensions;
+using WodiLib.SourceGenerator.Core.Dtos;
 using WodiLib.SourceGenerator.Core.SourceBuilder;
 using MyAttr =
     WodiLib.SourceGenerator.ValueObject.Generation.PostInitAction.Attributes.Abstract.SingleValueObjectAttribute;
@@ -34,28 +31,20 @@ namespace WodiLib.SourceGenerator.ValueObject.Generation.Main.SingleValues.Abstr
 
             /// <inheritdoc/>
             public SourceFormatTarget SourceFormatTargetEqualsObject(
-                SemanticModel semanticModel,
-                BaseTypeDeclarationSyntax typeDecl,
-                INamedTypeSymbol source,
-                AttributeData selfAttributeData,
-                ILogger logger
+                ExtractedTypeInfo typeInfo
             )
             {
-                var className = source.Name;
+                var className = typeInfo.Name;
                 return $"public override bool Equals(object? obj) => obj is {className} other && Equals(other);";
             }
 
             /// <inheritdoc/>
             public SourceFormatTarget SourceFormatTargetEqualsOther(
-                SemanticModel semanticModel,
-                BaseTypeDeclarationSyntax typeDecl,
-                INamedTypeSymbol source,
-                AttributeData selfAttributeData,
-                ILogger logger
+                ExtractedTypeInfo typeInfo
             )
             {
-                var className = source.ClassName();
-                var propertyName = selfAttributeData.GetPropertyDataRecursive<string>(MyAttr.PropertyName.Name);
+                var className = typeInfo.ClassName;
+                var propertyName = typeInfo.GetAttr<string>(MyAttr.PropertyName.Name);
 
                 return $"public bool Equals({className} other) => {propertyName}.Equals(other.{propertyName});";
             }

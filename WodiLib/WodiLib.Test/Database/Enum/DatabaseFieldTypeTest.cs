@@ -22,8 +22,8 @@ namespace WodiLib.Test.Database.Enum
         [Test]
         public static void ConstValueTest_Id()
         {
-            Assert.AreEqual(DatabaseFieldType.Int.Id, "Int");
-            Assert.AreEqual(DatabaseFieldType.String.Id, "String");
+            Assert.AreEqual("Int", DatabaseFieldType.Int.Id);
+            Assert.AreEqual("String", DatabaseFieldType.String.Id);
         }
 
         /// <summary>
@@ -32,8 +32,8 @@ namespace WodiLib.Test.Database.Enum
         [Test]
         public static void ConstValueTest_Code()
         {
-            Assert.AreEqual(DatabaseFieldType.Int.Code, 1);
-            Assert.AreEqual(DatabaseFieldType.String.Code, 2);
+            Assert.AreEqual(1, DatabaseFieldType.Int.Code);
+            Assert.AreEqual(2, DatabaseFieldType.String.Code);
         }
 
         /// <summary>
@@ -42,8 +42,8 @@ namespace WodiLib.Test.Database.Enum
         [Test]
         public static void ConstValueTest_TypeOrderStart()
         {
-            Assert.AreEqual(DatabaseFieldType.Int.TypeOrderStart, 1000);
-            Assert.AreEqual(DatabaseFieldType.String.TypeOrderStart, 2000);
+            Assert.AreEqual(1000, DatabaseFieldType.Int.TypeOrderStart);
+            Assert.AreEqual(2000, DatabaseFieldType.String.TypeOrderStart);
         }
 
         #endregion
@@ -79,7 +79,7 @@ namespace WodiLib.Test.Database.Enum
         {
             staticFunctionTestHelper.StaticFuncFailure(
                 execFunc: () => DatabaseFieldType.FromCode(0),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentException))
+                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentOutOfRangeException))
             );
         }
 

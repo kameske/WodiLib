@@ -60,7 +60,7 @@ namespace WodiLib.Database
             IDatabaseDataTableWithDataNamingDefinitionListSettings settings
         ) : this(
             ValidateInitSettings(settings),
-            BuildSimpleList(settings.Settings),
+            BuildSimpleList,
             BuildItemFromSettings
         )
         {
@@ -116,13 +116,12 @@ namespace WodiLib.Database
         private protected
             IWodiLibListValidator<IDatabaseDataTableWithDataNamingDefinitionListSettings,
                 IDatabaseDataTableWithDataNamingDefinitionSettings> BuildValidator(
-                IDatabaseDataTableWithDataNamingDefinitionListSettings settings,
-                SimpleList<DatabaseDataTableWithDataNamingDefinition> itemsImpl
+                IDatabaseDataTableWithDataNamingDefinitionListSettings settings
             )
         {
             return new RestrictedCapacityListValidator<IDatabaseDataTableWithDataNamingDefinitionListSettings,
                 IDatabaseDataTableWithDataNamingDefinitionSettings>(
-                countGetter: () => itemsImpl.Count,
+                countGetter: () => Count,
                 minCapacityGetter: GetMinCapacity,
                 maxCapacityGetter: GetMaxCapacity
             );

@@ -185,7 +185,7 @@ namespace WodiLib.Database
         /// </exception>
         public DatabaseTypeTable(IDatabaseTypeTableSettings settings) : this(
             ValidateInitSettings(settings),
-            BuildSimpleList(settings.Settings)
+            BuildSimpleList
         )
         {
         }
@@ -263,7 +263,7 @@ namespace WodiLib.Database
 
         private IWodiLib2DListValidator<IDatabaseTypeTableSettings, IDatabaseNamedDataRowSettings,
                 DatabaseFieldValue>
-            BuildValidator(IDatabaseTypeTableSettings settings, SimpleList<DatabaseNamedDataRow> itemsImpl)
+            BuildValidator(IDatabaseTypeTableSettings settings)
         {
             var getSelf = new Func<DatabaseTypeTable>(() => this);
             return new DatabaseTypeTableValidator(

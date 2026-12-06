@@ -11,7 +11,7 @@ namespace WodiLib.Test.IO
     [TestFixture]
     public class GameIniFileIOTest
     {
-        private static Logger logger;
+        private static Logger logger = null!;
 
         [SetUp]
         public static void Setup()
@@ -41,7 +41,8 @@ namespace WodiLib.Test.IO
 
             var reader =
                 new GameIniFileReader(
-                    $@"{GameIniDataTestItemGenerator.TestWorkRootDir}\{inputFileName}");
+                    $@"{GameIniDataTestItemGenerator.TestWorkRootDir}\{inputFileName}"
+                );
             GameIniData data = null;
             var isSuccessRead = false;
             try
@@ -57,7 +58,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessRead);
 
             var writer = new GameIniFileWriter(
-                $@"{GameIniDataTestItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"{GameIniDataTestItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
             var isSuccessWrite = false;
             try
             {
@@ -72,7 +74,8 @@ namespace WodiLib.Test.IO
             Assert.IsTrue(isSuccessWrite);
 
             Console.WriteLine(
-                $@"Written FilePath : {GameIniDataTestItemGenerator.TestWorkRootDir}\{outputFileName}");
+                $@"Written FilePath : {GameIniDataTestItemGenerator.TestWorkRootDir}\{outputFileName}"
+            );
         }
 
         [OneTimeTearDown]

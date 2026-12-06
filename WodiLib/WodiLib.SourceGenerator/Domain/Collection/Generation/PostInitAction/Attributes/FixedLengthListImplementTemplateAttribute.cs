@@ -38,6 +38,22 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.PostInitAction.At
             DefaultValue = "",
         };
 
+        public static readonly PropertyInfo ClassRemarks = new()
+        {
+            Name = nameof(ClassRemarks),
+            Type = "string",
+            Summary = "クラスに付与する Remarks",
+            DefaultValue = "",
+        };
+
+        public static readonly PropertyInfo DtoRemarks = new()
+        {
+            Name = nameof(DtoRemarks),
+            Type = "string",
+            Summary = "設定DTO, Interfaceに付与する Remarks",
+            DefaultValue = "",
+        };
+
         public static readonly PropertyInfo ElementType = new()
         {
             Name = nameof(ElementType),
@@ -109,6 +125,8 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.PostInitAction.At
             => new[]
             {
                 Description,
+                ClassRemarks,
+                DtoRemarks,
                 ElementType,
                 ReadOnlyElementType,
                 SettingsType,

@@ -56,7 +56,7 @@ namespace WodiLib.Database
         /// </summary>
         /// <param name="code">コード値</param>
         /// <returns>インスタンス</returns>
-        /// <exception cref="ArgumentException">
+        /// <exception cref="ArgumentOutOfRangeException">
         ///     不適切な値の場合。
         /// </exception>
         public static DatabaseFieldSpecialSettingType FromByte(byte code)
@@ -67,7 +67,11 @@ namespace WodiLib.Database
             }
             catch
             {
-                throw new ArgumentException($"{nameof(DatabaseFieldSpecialSettingType)}の取得に失敗しました。条件値：{code}");
+                throw new ArgumentOutOfRangeException(
+                    nameof(code),
+                    code,
+                    ErrorMessage.InappropriateEnumSearchValue(nameof(DatabaseFieldSpecialSettingType), "バイト値")
+                );
             }
         }
     }

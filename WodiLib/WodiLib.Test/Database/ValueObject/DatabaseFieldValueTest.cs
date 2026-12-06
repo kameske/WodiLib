@@ -72,7 +72,10 @@ namespace WodiLib.Test.Database.ValueObject
             propertyTestHelper.PropertyGetFailure(
                 instance,
                 getter: target => target.IntValue,
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(PropertyAccessException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(PropertyAccessException),
+                    ErrorMessage.NotAccess("TypeがIntではないため")
+                )
             );
         }
 
@@ -109,7 +112,10 @@ namespace WodiLib.Test.Database.ValueObject
             propertyTestHelper.PropertyGetFailure(
                 instance,
                 getter: target => target.StringValue,
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(PropertyAccessException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(PropertyAccessException),
+                    ErrorMessage.NotAccess("TypeがStringではないため")
+                )
             );
         }
 
@@ -274,7 +280,7 @@ namespace WodiLib.Test.Database.ValueObject
         public static void GetDefaultValueTest_Success(DatabaseFieldValue instance, DatabaseFieldValue expected)
         {
             pureFunctionTestHelper.PureFuncSuccess(
-                instance: instance,
+                instance,
                 execFunc: target => target.GetDefaultValue(),
                 resultValueVerifier: ValueVerifier.AreEquals(expected)
             );

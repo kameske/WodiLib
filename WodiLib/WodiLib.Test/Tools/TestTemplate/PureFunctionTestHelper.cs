@@ -134,11 +134,9 @@ namespace WodiLib.Test.Tools
                 exceptionVerifier?.Verify(exception!);
                 return;
             }
-            else
-            {
-                // 戻り値が意図した値であること
-                resultValueVerifier?.Verify(result);
-            }
+
+            // 戻り値が意図した値であること
+            resultValueVerifier?.Verify(result);
 
             // 状態が変化していないこと
             if (original is not null)

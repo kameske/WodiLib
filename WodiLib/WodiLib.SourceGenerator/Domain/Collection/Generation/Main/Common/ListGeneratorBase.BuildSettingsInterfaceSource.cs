@@ -32,6 +32,15 @@ namespace WodiLib.SourceGenerator.Domain.Collection.Generation.Main.Common
                     $"{modelInfo.Accessibility} partial interface {modelInfo.SettingsInterfaceInfo.SettingsInterfaceName}{modelInfo.SettingsInterfaceInfo.ExtendsSettingsInterface}",
                     $"{{",
                 },
+                SourceTextFormatter.If(
+                    modelInfo.DtoRemarks != "",
+                    new[]
+                    {
+                        $"/// <remarks>",
+                        $"/// {__}{modelInfo.DtoRemarks}",
+                        $"/// </remarks>",
+                    }
+                ),
                 SourceTextFormatter.Format(
                     $"{__}",
                     modelInfo.Members.SettingsProperties.SelectMany(p => p.InterfaceDefinitionCode).ToArray()

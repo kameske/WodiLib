@@ -21,9 +21,9 @@ namespace WodiLib.Test.Cmn.Enum
         [Test]
         public static void ConstValueTest_Id()
         {
-            Assert.AreEqual(VariableAddressValueType.Numeric.Id, "Numeric");
-            Assert.AreEqual(VariableAddressValueType.String.Id, "String");
-            Assert.AreEqual(VariableAddressValueType.Both.Id, "Both");
+            Assert.AreEqual("Numeric", VariableAddressValueType.Numeric.Id);
+            Assert.AreEqual("String", VariableAddressValueType.String.Id);
+            Assert.AreEqual("Both", VariableAddressValueType.Both.Id);
         }
 
         #endregion
@@ -32,7 +32,7 @@ namespace WodiLib.Test.Cmn.Enum
 
         #region CheckTypeInclude
 
-        private static readonly object[][] CheckTypeInclude_TestCaseSource = new[]
+        private static readonly object[][] CheckTypeInclude_TestCaseSource =
         {
             // [instance, target, expected]
             new object[] { VariableAddressValueType.Numeric, VariableAddressValueType.Numeric, true },

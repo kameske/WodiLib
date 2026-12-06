@@ -28,7 +28,7 @@ namespace WodiLib.Database
         [SettingsProperty(DefaultValue = "TypeName.Default")]
         public TypeName TypeName
         {
-            get => typeName;
+            [Pure] get => typeName;
             set
             {
                 ThrowHelper.ValidatePropertyNotNull(value is null, nameof(TypeName));
@@ -45,7 +45,7 @@ namespace WodiLib.Database
         [SettingsProperty(DefaultValue = "DatabaseMemo.Default")]
         public DatabaseMemo Memo
         {
-            get => memo;
+            [Pure] get => memo;
             set
             {
                 ThrowHelper.ValidatePropertyNotNull(value is null, nameof(Memo));

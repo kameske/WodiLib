@@ -108,7 +108,10 @@ namespace WodiLib.Test.Database.Model
                 instance,
                 setItem: (TypeName)null!,
                 setter: (x, v) => x.TypeName = v,
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(PropertyNullException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(PropertyNullException),
+                    ErrorMessage.NotNull(nameof(DatabaseTypeMetadataTable.TypeName))
+                )
             );
         }
 
@@ -149,7 +152,10 @@ namespace WodiLib.Test.Database.Model
                 instance,
                 setItem: (DatabaseMemo)null!,
                 setter: (x, v) => x.Memo = v,
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(PropertyNullException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(PropertyNullException),
+                    ErrorMessage.NotNull(nameof(DatabaseTypeMetadataTable.Memo))
+                )
             );
         }
 
@@ -192,7 +198,10 @@ namespace WodiLib.Test.Database.Model
                 instance,
                 setItem: (DatabaseDataNamingDefinition)null!,
                 setter: (x, v) => x.DataNamingDefinition = v,
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(PropertyNullException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(PropertyNullException),
+                    ErrorMessage.NotNull(nameof(DatabaseTypeMetadataTable.DataNamingDefinition))
+                )
             );
         }
 
@@ -266,7 +275,10 @@ namespace WodiLib.Test.Database.Model
             IDatabaseTypeMetadataTableSettings settings = null!;
             constructorTestHelper.ConstructorFailure(
                 factory: () => new DatabaseTypeMetadataTable(settings),
-                exceptionVerifier: ExceptionVerifier.IsType(typeof(ArgumentNullException))
+                exceptionVerifier: ExceptionVerifier.IsTypeAndMessage(
+                    typeof(ArgumentNullException),
+                    ErrorMessage.NotNull(nameof(settings))
+                )
             );
         }
 

@@ -98,7 +98,7 @@ namespace WodiLib.Test.Tools
         private readonly List<string> tags = new();
 
         public StubFixedLengthList(IStubFixedLengthListSettings settings)
-            : this(settings, BuildSimpleList(settings.Settings), BuildItemFromSettings)
+            : this(settings, BuildSimpleList, BuildItemFromSettings)
         {
             tags = settings.Tags.ToList();
         }
@@ -166,12 +166,11 @@ namespace WodiLib.Test.Tools
          * クラス内に保持する ExtendedList のコンストラクタ引数として指定する。
          */
         private IWodiLibListValidator<IStubFixedLengthListSettings, IStubModelSettings> BuildValidator(
-            IStubFixedLengthListSettings _,
-            SimpleList<StubModel> itemsImpl
+            IStubFixedLengthListSettings _
         )
         {
             return new RestrictedCapacityListValidator<IStubFixedLengthListSettings, IStubModelSettings>(
-                countGetter: () => itemsImpl.Count,
+                countGetter: () => Count,
                 minCapacityGetter: GetCapacity,
                 maxCapacityGetter: GetCapacity
             );
@@ -215,7 +214,7 @@ namespace WodiLib.Test.Tools
         public WodiLib.Test.Tools.StubModel this[int index]
         {
             [Pure]
-            get => Get(index);
+            [Pure] get => Get(index);
             set => Set(index, value);
         }
 
@@ -232,12 +231,14 @@ namespace WodiLib.Test.Tools
 
         private StubFixedLengthList(
             IStubFixedLengthListSettings settings,
-            SimpleList<WodiLib.Test.Tools.StubModel> itemsImpl,
+            Func<IEnumerable<IStubModelSettings>, SimpleList<WodiLib.Test.Tools.StubModel>> itemsImplBuilder,
             Func<int, IStubModelSettings, WodiLib.Test.Tools.StubModel> itemBuilder
         )
         {
-            var validator = BuildValidator(settings, itemsImpl);
+            // 要素を作る前に設定DTOを検証する（要素数が上限を超える場合などに、要素を作ってから例外にならないようにするため）
+            var validator = BuildValidator(settings);
             validator?.Constructor((nameof(settings), settings));
+            var itemsImpl = itemsImplBuilder(settings.Settings);
             Items = new ExtendedList<IStubFixedLengthListSettings, WodiLib.Test.Tools.StubModel, ReadOnlyStubModel, IStubModelSettings>(
                 itemsImpl,
                 minCapacity: Capacity,

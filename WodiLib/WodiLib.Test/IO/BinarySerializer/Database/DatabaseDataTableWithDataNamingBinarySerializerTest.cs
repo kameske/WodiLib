@@ -31,7 +31,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
             var src = TestData.DataTableWithDataNamingDefinitions;
 
             staticFunctionTestHelper.StaticFuncSuccess(
-                execFunc: () => DatabaseDataTableWithDataNamingBinarySerializer.Serialize(src)
+                execFunc: () => src.Serialize()
             );
 
             // 取得した結果の正しさは IO 名前空間の Read/Write テストで検証する
@@ -50,7 +50,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
             var src = TestData.DataTableWithDataNamingDefinitionList;
 
             staticFunctionTestHelper.StaticFuncSuccess(
-                execFunc: () => DatabaseDataTableWithDataNamingBinarySerializer.Serialize(src)
+                execFunc: () => src.Serialize()
             );
 
             // 取得した結果の正しさは IO 名前空間の Read/Write テストで検証する
@@ -69,7 +69,7 @@ namespace WodiLib.Test.IO.BinarySerializer.Database
             var src = TestData.DataTableWithDataNamingDefinitions[0];
 
             staticFunctionTestHelper.StaticFuncSuccess(
-                execFunc: () => DatabaseDataTableWithDataNamingBinarySerializer.Serialize(src)
+                execFunc: () => src.Serialize()
             );
 
             // 取得した結果の正しさは IO 名前空間の Read/Write テストで検証する
